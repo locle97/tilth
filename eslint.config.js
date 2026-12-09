@@ -14,7 +14,7 @@ export default tseslint.config(
   {
     files: ["**/*.mjs"],
     languageOptions: {
-      globals: { process: "readonly", console: "readonly", window: "readonly", document: "readonly" },
+      globals: { process: "readonly", console: "readonly", window: "readonly", document: "readonly", setTimeout: "readonly" },
     },
   },
   {
