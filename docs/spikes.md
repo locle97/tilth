@@ -27,7 +27,7 @@ Raw evidence is written to `.spike-out/*.json` (git-ignored).
 | 1 | Can a headless run be held to a strict tool allowlist, with streamed events and token usage? | **Yes.** 6 of 6 scenarios pass. Excluded tools are not even offered to the model, and calls to them are not executed. |
 | 1 | Is a run with Bash on the allowlist refused before any process starts? | **Yes.** `ToolPolicyError`, zero spawns (unit test and contract scenario S1.4). |
 | 2 | Can a headless run on the user's login make a connector read call? | **Not yet answered.** Needs a logged-in machine with connectors; `pnpm spike:live` is ready. The local-MCP half is proven (S1.3). |
-| 3 | Can a hook block a tool call at argument level (Stall commit)? | **Yes, with two caveats** (a hook that crashes with exit 1, or times out, does *not* block). See below. |
+| 3 | Can a hook block a tool call at argument level (Stall commit)? | **Yes, with two caveats** (a hook that crashes with exit 1, or times out, does *not* block). Decided: hook plus an after-the-fact check and a startup canary. |
 | 4 | Orthographic three.js grid with one clickable box at 60 fps? | **Yes.** Median 60 fps, minimum 55.8, on software rendering (SwiftShader); click registers. |
 
 ## Spike 1: tool allowlist, stream, usage
@@ -113,7 +113,7 @@ The CLI treats only exit code 2 (or an explicit JSON `deny`) as a block. Any oth
 1. **Timeouts.** If the machine stalls past the hook timeout, the call proceeds. The guard does only local hashing (milliseconds), so with a generous timeout (60 s) this needs a badly stuck machine, but it is not impossible.
 2. **Hooks switched off by policy.** On a managed machine, an administrator setting such as `disableAllHooks` or "managed hooks only" would silently drop Tilth's guard.
 
-### Proposed §8.8 decision
+### §8.8 decision (chosen Dec 9, 2026)
 
 **Use the hook as the primary control, and add two cheap layers instead of the weaker fallback:**
 
@@ -123,7 +123,7 @@ The CLI treats only exit code 2 (or an explicit JSON `deny`) as a block. Any oth
 
 A stronger option exists for later: route write connectors that Tilth configures itself through a small Tilth MCP proxy that forwards only the frozen payload. That fails closed by construction, but it cannot cover claude.ai connectors (they live on Anthropic's side), and it adds about 3 to 4 days to M4. Not proposed for v1 unless you want it.
 
-This is a decision for you; until you choose, M4 plans on the proposal above.
+**Decision:** hook plus the two safety layers above (options 1 to 3). The Tilth MCP proxy is not planned for v1.
 
 ## Spike 4: orthographic grid at 60 fps
 
