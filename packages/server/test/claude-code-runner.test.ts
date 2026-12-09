@@ -45,7 +45,7 @@ describe("ClaudeCodeRunner", () => {
 
   it("streams events and returns the parsed result; prompt goes over stdin", async () => {
     const fc = fakeChild(lines);
-    const spawn = vi.fn(() => fc.child);
+    const spawn = vi.fn(() => fc.spawn());
     const ev: RunEvent[] = [];
     const res = await new ClaudeCodeRunner({ spawn }).run(req({ allowedTools: ["mcp__farmmail__search"] }), (e) => ev.push(e));
     expect(res.status).toBe("ok");
@@ -59,14 +59,14 @@ describe("ClaudeCodeRunner", () => {
 
   it("times out, kills the process and keeps partial text", async () => {
     const fc = fakeChild([lines[1]!], { hang: true });
-    const res = await new ClaudeCodeRunner({ spawn: () => fc.child, killGraceMs: 10 }).run(req({ timeoutMs: 50 }), () => {});
+    const res = await new ClaudeCodeRunner({ spawn: fc.spawn, killGraceMs: 10 }).run(req({ timeoutMs: 50 }), () => {});
     expect(res.status).toBe("timeout");
     expect(fc.kills).toContain("SIGTERM");
   });
 
   it("cancels", async () => {
     const fc = fakeChild([], { hang: true });
-    const runner = new ClaudeCodeRunner({ spawn: () => fc.child, killGraceMs: 10 });
+    const runner = new ClaudeCodeRunner({ spawn: fc.spawn, killGraceMs: 10 });
     const p = runner.run(req({ runId: "c1" }), () => {});
     await new Promise((r) => setTimeout(r, 20));
     await runner.cancel("c1");
@@ -75,7 +75,7 @@ describe("ClaudeCodeRunner", () => {
 
   it("reports a crash with no result as an error with stderr", async () => {
     const fc = fakeChild([], { code: 1, stderr: "boom" });
-    const res = await new ClaudeCodeRunner({ spawn: () => fc.child }).run(req(), () => {});
+    const res = await new ClaudeCodeRunner({ spawn: fc.spawn }).run(req(), () => {});
     expect(res).toMatchObject({ status: "error" });
     expect(res.errorDetail).toMatch(/code 1.*boom/);
   });

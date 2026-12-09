@@ -44,10 +44,14 @@ export function fakeChild(lines: string[], opts: { code?: number; hang?: boolean
     (ee as unknown as { exitCode: number | null }).exitCode = code ?? 143;
     setImmediate(() => ee.emit("close", code));
   };
-  setImmediate(() => {
-    for (const l of lines) stdout.write(l + "\n");
-    if (opts.stderr) stderr.write(opts.stderr);
-    if (!opts.hang) finish(opts.code ?? 0);
-  });
-  return { child: ee as ChildProcess, kills, stdin: () => stdinText };
+  // Output starts only once the runner has spawned the "process", as with a real child.
+  const spawn = () => {
+    setImmediate(() => {
+      for (const l of lines) stdout.write(l + "\n");
+      if (opts.stderr) stderr.write(opts.stderr);
+      if (!opts.hang) finish(opts.code ?? 0);
+    });
+    return ee as ChildProcess;
+  };
+  return { spawn, kills, stdin: () => stdinText };
 }
