@@ -101,7 +101,7 @@ describe("Blueprint library", () => {
     const relay = parseLayout(STARTER_BLUEPRINTS[2]) as { ok: true; layout: Layout };
     const refused = await app.inject({ method: "POST", url: "/api/blueprints", payload: { layout: relay.layout } });
     expect(refused.statusCode).toBe(409);
-    expect((refused.json() as { error: string }).error).toMatch(/Duplicate it/);
+    expect((refused.json() as { error: string }).error).toMatch(/Edit makes your own copy/);
 
     const copy = duplicateLayout(relay.layout);
     await app.inject({ method: "POST", url: "/api/blueprints", payload: { layout: copy } });

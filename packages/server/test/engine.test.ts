@@ -60,7 +60,7 @@ describe("Solo on the wave engine (M1 behaviour kept)", () => {
 
   it("refuses an unknown farmhand and an empty task", async () => {
     const t = await makeFarm(new MockRunner());
-    await expect(t.farm.createJob("Hello", "nobody")).rejects.toThrow(/No farmhand/);
+    await expect(t.farm.createJob("Hello", "nobody")).rejects.toThrow(/No farmer/);
     await expect(t.farm.createJob("   ", "pip")).rejects.toThrow(/Type a task/);
   });
 

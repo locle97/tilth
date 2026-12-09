@@ -4,6 +4,8 @@
 import type { Range } from "./estimate.ts";
 import type { Issue, Layout, NodeType } from "./layout.ts";
 import type { ModelTier, TokenUsage } from "./runner.ts";
+import type { CrewPlan } from "./plan.ts";
+import type { PlanProblem } from "./plan-edit.ts";
 
 /**
  * Job states. `delivered` is an M1 addition to §8.2: the Barn has a deliverable
@@ -207,8 +209,10 @@ export interface CreateJobBody {
   agent?: string;
   /** A starter or saved Blueprint id; default Solo. */
   blueprint?: string;
-  /** Or a layout straight from Build mode (`tilth.layout/1`). Wins over `blueprint`. */
+  /** Or a layout (`tilth.layout/1`). Wins over `blueprint`. */
   layout?: unknown;
+  /** Or a plan from the plan editor (`tilth.plan/1`). Wins over both. */
+  plan?: unknown;
   /** Budget cap in buckets; default 1.5 × the high estimate (§8.7). */
   budget?: number;
 }
@@ -224,18 +228,26 @@ export interface BlueprintView {
   hash: string | null;
   plan: PlanSummary | null;
   issues: Issue[];
+  /** The same file as an editable plan, or null when it has wiring plans cannot show (it then opens read-only). */
+  crew: CrewPlan | null;
+  /** Why it opens read-only, in plain words. */
+  readOnlyReason: string | null;
 }
 
 export interface EstimateBody {
   blueprint?: string;
   agent?: string;
-  /** A layout from Build mode, instead of a Blueprint id. */
+  /** A layout, instead of a Blueprint id. */
   layout?: unknown;
+  /** A plan from the plan editor. */
+  plan?: unknown;
 }
 
 /** Dry run ("Walk the fields", §5.3): the layout on the mock runner, no tokens. */
 export interface DryRunBody {
-  layout: unknown;
+  layout?: unknown;
+  /** A plan instead of a layout ("Practice run", §5.2). */
+  plan?: unknown;
   /** Per Rain Gauge: the pass on which it is satisfied (1 = first pass), or 0 for never. Default 1. */
   gauges?: Record<string, number>;
 }
@@ -258,6 +270,8 @@ export interface DryRunResult {
   ok: boolean;
   /** Validation problems when the layout cannot run; empty on success. */
   issues: Issue[];
+  /** For a plan: the problems in plain sentences. */
+  problems?: PlanProblem[];
   plan: PlanSummary | null;
   steps: DryRunStep[];
   /** Where each farmhand's note would be read. */

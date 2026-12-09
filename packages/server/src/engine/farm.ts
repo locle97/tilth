@@ -55,6 +55,13 @@ import {
   type RunEvent,
   type RunResult,
   type Issue,
+  checkPlan,
+  formatTokens,
+  layoutToPlan,
+  planToLayout,
+  parsePlan,
+  type PlanCheck,
+  type PlanProblem,
 } from "@tilth/shared";
 import { brainJoin, sha256, type Brain } from "../brain/brain.ts";
 import type { NotesIndex } from "../brain/notes-index.ts";
@@ -240,7 +247,7 @@ export class Farm {
   /** A starter or saved Blueprint by id, as raw JSON; Solo's plot takes the chosen farmhand. */
   private async bind(blueprintId: string, agent?: string): Promise<Record<string, unknown>> {
     const raw = starterBlueprint(blueprintId) ?? ((await this.savedRaw()).find((b) => b.id === blueprintId)?.raw as Record<string, unknown> | undefined) ?? null;
-    if (!raw || typeof raw !== "object") throw new FarmError(404, `No Blueprint called "${blueprintId}".`);
+    if (!raw || typeof raw !== "object") throw new FarmError(404, `No plan called "${blueprintId}".`);
     if (blueprintId === SOLO_BLUEPRINT_ID && agent) {
       const plot = (raw.nodes as { id: string; config: Record<string, unknown> }[]).find((n) => n.id === "plot");
       if (plot) plot.config.agent = agent;
@@ -254,6 +261,7 @@ export class Farm {
     if (error) issues.unshift({ rule: "V00", level: "error", message: error });
     const rawName = (raw as { name?: unknown } | null)?.name;
     const l = r.layout ?? { ...emptyLayout(fileId ?? "unknown", typeof rawName === "string" ? rawName : (fileId ?? "unknown")), nodes: [] };
+    const asPlan = r.layout ? layoutToPlan(r.layout) : { ok: false as const, reason: error ?? "The file is not a valid plan." };
     return {
       id: fileId ?? l.id,
       name: l.name || fileId || l.id,
@@ -263,6 +271,8 @@ export class Farm {
       hash: r.layout ? layoutHash(r.layout) : null,
       plan: r.plan ? summarisePlan(r.plan) : null,
       issues,
+      crew: asPlan.ok ? asPlan.plan : null,
+      readOnlyReason: asPlan.ok ? null : asPlan.reason,
     };
   }
 
@@ -285,9 +295,28 @@ export class Farm {
     return { ok: r.ok && !issues.some((i) => i.level === "error"), layout: r.layout, plan: r.plan, issues };
   }
 
-  async estimate(blueprintId = SOLO_BLUEPRINT_ID, agent?: string, layout?: unknown): Promise<{ plan: PlanSummary | null; issues: Issue[] }> {
+  /**
+   * "Ready to start" for a plan (§5.2): the same shared check the editor runs
+   * live, with the server's roster. Start is allowed exactly when it says ok.
+   */
+  async checkPlan(raw: unknown): Promise<PlanCheck> {
+    return checkPlan(raw, this.context(await this.roster()));
+  }
+
+  async estimate(blueprintId = SOLO_BLUEPRINT_ID, agent?: string, layout?: unknown, plan?: unknown): Promise<{ plan: PlanSummary | null; issues: Issue[]; problems?: PlanProblem[] }> {
+    if (plan !== undefined) {
+      const c = await this.checkPlan(plan);
+      return { plan: c.plan ? summarisePlan(c.plan) : null, issues: c.issues, problems: c.problems };
+    }
     const r = await this.checkLayout(layout ?? (await this.bind(blueprintId, agent)));
     return { plan: r.plan ? summarisePlan(r.plan) : null, issues: r.issues };
+  }
+
+  /** Saves a plan: stored as the layout it compiles to, so the engine and older files need nothing new. */
+  async savePlan(raw: unknown): Promise<BlueprintView> {
+    const p = parsePlan(raw);
+    if (!p.ok) throw new FarmError(400, p.message);
+    return this.saveBlueprint(planToLayout(p.plan));
   }
 
   /**
@@ -300,10 +329,10 @@ export class Farm {
     const parsed = parseLayout(raw);
     if (!parsed.ok) throw new FarmError(400, parsed.issues[0]?.message ?? "Not a layout.");
     const l = parsed.layout;
-    if (!/^[a-z][a-z0-9_-]{0,63}$/.test(l.id)) throw new FarmError(400, "A Blueprint id must be a short lower-case slug.");
-    if (starterBlueprint(l.id)) throw new FarmError(409, `"${l.name || l.id}" is a starter Blueprint and stays as shipped. Duplicate it to make your own version.`);
-    if (!l.name.trim()) throw new FarmError(400, "Give the Blueprint a name.");
-    if (l.nodes.length > MAX_NODES) throw new FarmError(400, `A Blueprint holds at most ${MAX_NODES} buildings.`);
+    if (!/^[a-z][a-z0-9_-]{0,63}$/.test(l.id)) throw new FarmError(400, "A plan id must be a short lower-case slug.");
+    if (starterBlueprint(l.id)) throw new FarmError(409, `"${l.name || l.id}" is a starter plan and stays as shipped. Edit makes your own copy.`);
+    if (!l.name.trim()) throw new FarmError(400, "Give the plan a name.");
+    if (l.nodes.length > MAX_NODES) throw new FarmError(400, `A plan is limited to ${MAX_NODES} parts; this one has ${l.nodes.length}.`);
     // Hard rule: an outbound action always asks first (V08), whatever the file said.
     for (const n of l.nodes) if (n.type === "market_stall") n.config.gate = "user";
     l.meta = { ...(l.meta ?? {}), saved_at: this.o.now().toISOString() };
@@ -313,30 +342,42 @@ export class Farm {
 
   /** Takes a saved Blueprint out of the library; its file moves to `Blueprints/_removed/`. */
   async removeBlueprint(id: string): Promise<void> {
-    if (starterBlueprint(id)) throw new FarmError(409, "Starter Blueprints cannot be removed.");
-    if (!(await this.savedRaw()).some((b) => b.id === id)) throw new FarmError(404, `No saved Blueprint called "${id}".`);
+    if (starterBlueprint(id)) throw new FarmError(409, "Starter plans cannot be removed.");
+    if (!(await this.savedRaw()).some((b) => b.id === id)) throw new FarmError(404, `No saved plan called "${id}".`);
     await this.o.brain.retireBlueprint(id, this.o.now().toISOString());
   }
 
   // ---- user actions ----
 
-  async createJob(task: string, agent?: string, opts: { blueprint?: string; layout?: unknown; budget?: number } = {}): Promise<string> {
+  async createJob(task: string, agent?: string, opts: { blueprint?: string; layout?: unknown; plan?: unknown; budget?: number } = {}): Promise<string> {
     const t = task.trim();
     if (!t) throw new FarmError(400, "Type a task first.");
     if (t.length > MAX_TASK_CHARS) throw new FarmError(400, `Tasks are limited to ${MAX_TASK_CHARS} characters.`);
     const hands = await this.farmhands();
-    if (agent && !hands.some((h) => h.id === agent)) throw new FarmError(400, `No farmhand called "${agent}". Pick one of: ${hands.map((h) => h.id).join(", ")}.`);
-    const raw = opts.layout ?? (await this.bind(opts.blueprint ?? SOLO_BLUEPRINT_ID, agent));
-    const r = await this.checkLayout(raw);
-    if (!r.ok || !r.plan || !r.layout) {
-      const errs = r.issues.filter((i) => i.level === "error").map((i) => `${i.rule}: ${i.message}`);
-      throw new FarmError(400, `This layout cannot run yet. ${errs.join(" ")}`);
+    if (agent && !hands.some((h) => h.id === agent)) throw new FarmError(400, `No farmer called "${agent}". Pick one of: ${hands.map((h) => h.id).join(", ")}.`);
+    let r: { ok: boolean; layout: Layout | null; plan: ExecutionPlan | null };
+    if (opts.plan !== undefined) {
+      const c = await this.checkPlan(opts.plan);
+      if (!c.ok || !c.plan || !c.layout) {
+        const errs = c.problems.filter((i) => i.level === "error").map((i) => i.message);
+        throw new FarmError(400, `This plan can't start yet. ${errs.join(" ")}`);
+      }
+      r = c;
+    } else {
+      const raw = opts.layout ?? (await this.bind(opts.blueprint ?? SOLO_BLUEPRINT_ID, agent));
+      const c = await this.checkLayout(raw);
+      if (!c.ok || !c.plan || !c.layout) {
+        const errs = c.issues.filter((i) => i.level === "error").map((i) => `${i.rule}: ${i.message}`);
+        throw new FarmError(400, `This layout cannot run yet. ${errs.join(" ")}`);
+      }
+      r = c;
     }
-    const blueprintId = opts.layout ? r.layout.id : (opts.blueprint ?? SOLO_BLUEPRINT_ID);
+    if (!r.plan || !r.layout) throw new FarmError(400, "This plan can't start yet.");
+    const blueprintId = opts.layout || opts.plan !== undefined ? r.layout.id : (opts.blueprint ?? SOLO_BLUEPRINT_ID);
     let budget = r.plan.budget;
     if (opts.budget !== undefined) {
-      if (!Number.isFinite(opts.budget) || opts.budget <= 0) throw new FarmError(400, "The budget must be a positive number of buckets.");
-      if (opts.budget > 100) throw new FarmError(400, "A job's budget is capped at 100 buckets.");
+      if (!Number.isFinite(opts.budget) || opts.budget <= 0) throw new FarmError(400, "The spending limit must be a positive number of tokens.");
+      if (opts.budget > 100) throw new FarmError(400, "A job's spending limit is at most 1M tokens.");
       budget = opts.budget;
     }
     const lead = agent ?? (r.layout.nodes.find((n) => n.type === "plot") as NodeOf<"plot"> | undefined)?.config.agent ?? "foreman";
@@ -408,7 +449,7 @@ export class Farm {
    */
   async setBudget(jobId: string, buckets: number): Promise<void> {
     const job = this.requireJob(jobId);
-    if (!Number.isFinite(buckets) || buckets <= 0 || buckets > 100) throw new FarmError(400, "A job's budget must be between 0 and 100 buckets.");
+    if (!Number.isFinite(buckets) || buckets <= 0 || buckets > 100) throw new FarmError(400, "A job's spending limit must be more than 0 and at most 1M tokens.");
     const raised = buckets > job.budget;
     this.o.store.setBudget(jobId, buckets);
     if (raised && job.status === "paused" && job.pauseReason === "budget_cap") this.start(jobId);
@@ -581,7 +622,7 @@ export class Farm {
         const spent = store.committedBuckets(ctx.id);
         return this.stop(ctx, "paused", {
           pauseReason: "budget_cap",
-          error: `The next step would go past this job's budget of ${ctx.budget} buckets (${spent.toFixed(2)} used). Raise the cap, finish with what exists, or cancel.`,
+          error: `The next step would go past this job's spending limit of ${formatTokens(ctx.budget)} tokens (${formatTokens(spent)} used). Raise the limit, finish with what exists, or cancel.`,
         });
       }
     }
@@ -836,7 +877,7 @@ export class Farm {
 
   private async runPlot(ctx: Ctx, node: NodeOf<"plot">, it: number, ins: ReturnType<Farm["resolveInputs"]>, revision?: { n: number; previous: string; note: string }): Promise<Outcome> {
     const hand = this.handFor(ctx, node.config.agent);
-    if (!hand) return { kind: "failed", error: `The farmhand file for "${node.config.agent}" is gone from Brain/Hands.` };
+    if (!hand) return { kind: "failed", error: `The farmer file for "${node.config.agent}" is gone from Brain/Hands.` };
     const rev = revision?.n ?? 0;
     let retry: { iteration: number; previous: string; reviews: { author: string; text: string }[] } | undefined;
     const loop = ctx.loopOf.get(node.id);
@@ -902,8 +943,8 @@ export class Farm {
     const missing = ins.missing.map((m) => m.label);
     if (pieces.length < node.config.min_inputs) {
       if (ctx.finishEarly && pieces.length === 0)
-        return { kind: "failed", error: "Finished early before any farmhand made a piece, so there is nothing to deliver. Raise the cap and start again." };
-      return { kind: "failed", error: `Only ${pieces.length} of ${pieces.length + missing.length} pieces reached the Barn "${node.label ?? node.id}", which needs at least ${node.config.min_inputs}. Missing: ${missing.join(", ")}.` };
+        return { kind: "failed", error: "Finished early before any farmer made a piece, so there is nothing to deliver. Raise the spending limit and start again." };
+      return { kind: "failed", error: `Only ${pieces.length} of ${pieces.length + missing.length} pieces reached the lead, who needs at least ${node.config.min_inputs} to put it together. Missing: ${missing.join(", ")}.` };
     }
     const passThrough = ctx.plan.nodes[node.id]?.passThrough && pieces.length === 1 && !revision;
     if (passThrough) {
@@ -922,7 +963,7 @@ export class Farm {
       return { kind: "ok" };
     }
     const hand = this.handFor(ctx, node.config.agent);
-    if (!hand) return { kind: "failed", error: `The farmhand file for "${node.config.agent}" is gone from Brain/Hands.` };
+    if (!hand) return { kind: "failed", error: `The farmer file for "${node.config.agent}" is gone from Brain/Hands.` };
     const inputs = await this.toInputPieces(pieces);
     const defaultPiece =
       node.config.mode === "pick_or_blend"
@@ -966,7 +1007,7 @@ export class Farm {
 
   private async runHut(ctx: Ctx, node: NodeOf<"inspector_hut">, it: number, ins: ReturnType<Farm["resolveInputs"]>): Promise<Outcome> {
     const hand = this.handFor(ctx, node.config.agent);
-    if (!hand) return { kind: "failed", error: `The farmhand file for "${node.config.agent}" is gone from Brain/Hands.` };
+    if (!hand) return { kind: "failed", error: `The farmer file for "${node.config.agent}" is gone from Brain/Hands.` };
     const main = ins.pieces.filter((p) => p.port === "in");
     const refs = ins.pieces.filter((p) => p.port === "refs");
     const inputs = [
@@ -1063,12 +1104,12 @@ export class Farm {
       if (policy === "halt") {
         this.recordGauge(ctx, node.id, it, { outcome, vars }, "failed", "The quality gate was not met and the gauge is set to halt.");
         store.appendEvent(ctx.id, "loop.exhausted", { gauge: node.id, iteration: it, policy });
-        return { kind: "failed", error: `Rain Gauge "${node.label ?? node.id}" was not satisfied after ${it + 1} passes and is set to halt.` };
+        return { kind: "failed", error: `The check "${node.label ?? node.id}" was still not happy after ${it + 1} tries and is set to stop the job.` };
       }
       if (policy === "ask_user" && !askedBefore) {
         this.recordGauge(ctx, node.id, it, { outcome: "ask_user", askedUser: true, vars }, "cancelled", "waiting for the owner");
         store.appendEvent(ctx.id, "loop.exhausted", { gauge: node.id, iteration: it, policy });
-        return { kind: "paused", reason: "ask_user", error: `Rain Gauge "${node.label ?? node.id}" is still not satisfied after ${it + 1} passes. Resume to accept the work as it is (it will carry a quality flag), or cancel.` };
+        return { kind: "paused", reason: "ask_user", error: `The check "${node.label ?? node.id}" is still not happy after ${it + 1} tries. Resume to accept the work as it is (it will carry a quality flag), or cancel.` };
       }
       flags = [QUALITY_FLAG];
       store.appendEvent(ctx.id, "loop.exhausted", { gauge: node.id, iteration: it, policy: "pass_with_flag" });
@@ -1116,7 +1157,7 @@ export class Farm {
               return { kind: "skipped", reason: "no piece" };
             }
             const hand = this.handFor(ctx, s.agent ?? undefined);
-            if (!hand) return { kind: "failed", error: `The farmhand file for "${s.agent}" is gone from Brain/Hands.` };
+            if (!hand) return { kind: "failed", error: `The farmer file for "${s.agent}" is gone from Brain/Hands.` };
             const ownText = await this.bodyOf(own.path);
             return this.runAgent(ctx, {
               nodeId: stepId,
@@ -1134,7 +1175,7 @@ export class Farm {
                   hand,
                   farmRules: ctx.farmRules,
                   task: ctx.task,
-                  piece: `Round ${r} of ${rounds} at the Long Table. Read your teammates' work on the board, then revise your own piece (seat ${s.index}). The task: {{task}}`,
+                  piece: `Talk it over, round ${r} of ${rounds}. Read your teammates' work on the board, then revise your own piece (seat ${s.index}). The task: {{task}}`,
                   contract: contractFor("long_table"),
                   inputs: [{ author: hand.name, label: "Your piece", text: ownText }],
                   boardDigest: await this.boardDigest(ctx),
@@ -1249,7 +1290,7 @@ export class Farm {
       return { kind: "ok" };
     }
 
-    const error = result.status === "ok" ? "The farmhand handed in nothing." : result.errorDetail || result.status;
+    const error = result.status === "ok" ? "The farmer handed in nothing." : result.errorDetail || result.status;
     const status = result.status === "cancelled" || this.cancelled.has(ctx.id) ? "cancelled" : "failed";
     store.finishNodeRun(runId, { status, usage: result.usage, toolCalls: result.toolCalls, error });
     if (status === "cancelled") return { kind: "cancelled" };
@@ -1414,7 +1455,7 @@ export class Farm {
       case "paused":
         return this.stop(ctx, "paused", { pauseReason: out.reason, error: out.error ?? null, resetsAt: out.resetsAt ?? null });
       case "blocked":
-        return this.stop(ctx, "paused", { pauseReason: "budget_cap", error: `A revision would go past this job's budget of ${ctx.budget} buckets.` });
+        return this.stop(ctx, "paused", { pauseReason: "budget_cap", error: `A revision would go past this job's spending limit of ${formatTokens(ctx.budget)} tokens.` });
       case "cancelled":
         return this.stop(ctx, "cancelled");
       case "failed":

@@ -80,7 +80,7 @@ export function planProblems(p: CrewPlan, ctx: { roster?: { id: string }[] } = {
   if (work.length > MAX_STEPS) err(`A plan has at most ${MAX_STEPS} steps before putting it together.`);
   const last = p.steps[p.steps.length - 1];
   if (!last || last.kind !== "put_together") err("The last step must be Put it together.");
-  if (p.steps[0] && p.steps[0].kind !== "work") err("The first step must be Do the work.", 0);
+  if (work.length && p.steps[0] && p.steps[0].kind !== "work") err("The first step must be Do the work.", 0);
 
   p.steps.forEach((s, i) => {
     const n = ordinal(i);
