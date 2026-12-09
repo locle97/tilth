@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 430" role="img" aria-label="A task typed in the task bar becomes a job. The Seed Shed searches the Brain and loads matching notes. The Plot assembles the prompt from the farmhand file, farm rules, task and notes, and runs one claude -p process. The Barn passes the piece through as the deliverable and the job waits for the owner. Accept files it in Inbox and Daily; revise sends the note and the last version back to the Plot as a new revision.">
+<defs><marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="b1o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="20" y="60" width="150" height="70" rx="6"/>
+<rect x="215" y="60" width="170" height="70" rx="6"/>
+<rect x="430" y="60" width="200" height="70" rx="6" stroke="#ff4f00" stroke-width="2.4"/>
+<rect x="675" y="60" width="140" height="70" rx="6"/>
+<rect x="850" y="60" width="130" height="70" rx="6"/>
+<rect x="215" y="200" width="170" height="64" rx="6" stroke-dasharray="5 4"/>
+<rect x="430" y="200" width="200" height="64" rx="6" stroke-dasharray="5 4"/>
+<rect x="700" y="300" width="130" height="64" rx="6"/>
+<rect x="850" y="300" width="130" height="64" rx="6"/>
+</g>
+<g stroke="currentColor" stroke-width="1.4" fill="none">
+<line x1="170" y1="95" x2="213" y2="95" marker-end="url(#b1)"/>
+<line x1="385" y1="95" x2="428" y2="95" marker-end="url(#b1)"/>
+<line x1="630" y1="95" x2="673" y2="95" marker-end="url(#b1)"/>
+<line x1="815" y1="95" x2="848" y2="95" marker-end="url(#b1)"/>
+<line x1="300" y1="198" x2="300" y2="132" marker-end="url(#b1)"/>
+<line x1="530" y1="198" x2="530" y2="132" marker-end="url(#b1)"/>
+<line x1="915" y1="130" x2="915" y2="298" marker-end="url(#b1)"/>
+<path d="M895 130 L895 250 L765 250 L765 298" marker-end="url(#b1)"/>
+</g>
+<path d="M765 364 L765 400 L660 400 L660 160 L600 160 L600 132" fill="none" stroke="#ff4f00" stroke-width="1.6" marker-end="url(#b1o)"/>
+<g fill="currentColor" font-size="13" text-anchor="middle">
+<text x="95" y="90" font-weight="600">Task bar</text><text x="95" y="108" font-size="12" opacity=".7">task + farmhand</text>
+<text x="300" y="90" font-weight="600">Seed Shed</text><text x="300" y="108" font-size="12" opacity=".7">top 5 notes, 8k tokens</text>
+<text x="530" y="90" font-weight="600">Plot</text><text x="530" y="108" font-size="12" opacity=".7">one claude -p run</text>
+<text x="745" y="90" font-weight="600">Barn</text><text x="745" y="108" font-size="12" opacity=".7">pass-through</text>
+<text x="915" y="90" font-weight="600">delivered</text><text x="915" y="108" font-size="12" opacity=".7">waits for you</text>
+<text x="300" y="228" font-weight="600">Brain search</text><text x="300" y="246" font-size="12" opacity=".7">SQLite FTS5 + watcher</text>
+<text x="530" y="228" font-weight="600">Prompt assembly §9.2</text><text x="530" y="246" font-size="12" opacity=".7">farmhand file, rules, notes</text>
+<text x="765" y="328" font-weight="600">revise:</text><text x="765" y="346" font-size="12" opacity=".7">new revision n</text>
+<text x="915" y="328" font-weight="600">Accept</text><text x="915" y="346" font-size="12" opacity=".7">Inbox/ + Daily/</text>
+</g>
+<g fill="currentColor" font-size="11.5" opacity=".8">
+<text x="20" y="30">Each step writes into Brain/Jobs/&lt;date&gt;-&lt;slug&gt;/: seed.md, plot[.n].md, barn[.n].md, _board.md. Agents never write files; the engine does.</text>
+<text x="712" y="418" text-anchor="middle" fill="#ff4f00" opacity="1">note + last version go back into the Plot's prompt</text>
+</g>
+</svg>
