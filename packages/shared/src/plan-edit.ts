@@ -424,6 +424,23 @@ function fitTurns(p: CrewPlan): CrewPlan {
   return { ...p, limits: { ...p.limits, max_runs: need } };
 }
 
+/**
+ * Raises the plan's own spending ceiling when an edit makes its worst case
+ * cost more (never lowers it, at most 1M tokens), so growing a plan does not
+ * make it unstartable by surprise. The job's spending limit is separate.
+ */
+export function fitSpending(p: CrewPlan, ctx: CompileContext = {}): CrewPlan {
+  let layout: Layout;
+  try {
+    layout = planToLayout(p);
+  } catch {
+    return p;
+  }
+  const high = compile(layout, ctx).plan?.estimate.high;
+  if (high === undefined || high <= p.limits.max_buckets || p.limits.max_buckets >= 100) return p;
+  return { ...p, limits: { ...p.limits, max_buckets: Math.min(100, Math.ceil(high * 1.1)) } };
+}
+
 /** Puts a check on a work step: `agent` reviews it, sends it back up to 2 times by default. */
 export function addCheck(p: CrewPlan, i: number, agent?: string, angle = "quality and accuracy"): CrewPlan {
   const s = p.steps[i];

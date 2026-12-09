@@ -10,6 +10,7 @@ import {
   commitPlan,
   duplicatePlan,
   emptyPlan,
+  fitSpending,
   isReviewable,
   planHistoryOf,
   redoPlan,
@@ -174,6 +175,7 @@ export function App() {
       setHistory((h) => {
         let next = fn(h.present);
         if (next === h.present) return h;
+        next = fitSpending(next, { roster });
         if (starterIds.has(h.present.id)) {
           next = duplicatePlan(next, library.map((b) => b.id));
           setNotice(`Starter plans stay as they are, so your change went into a copy: "${next.name}".`);
@@ -185,7 +187,7 @@ export function App() {
         return commitPlan(h, next);
       });
     },
-    [starterIds, library],
+    [starterIds, library, roster],
   );
 
   const openPlan = (b: BlueprintView) => {
