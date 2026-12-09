@@ -77,7 +77,7 @@ describe("Solo on the wave engine (M1 behaviour kept)", () => {
     expect(await t.brain.read("Daily/2026-12-09.md")).toContain("[[Inbox/2026-12-09-write-a-haiku-about-soil]]");
     // The accepted piece becomes searchable knowledge.
     expect(t.index.search("haiku soil").map((h) => h.path)).toContain(filed);
-    await expect(t.farm.accept(id)).rejects.toThrow(/Only a delivered job/);
+    await expect(t.farm.accept(id)).rejects.toThrow(/Only a delivered or partial job/);
   });
 
   it("revise: re-runs the plot with the note and the last version, and replaces the deliverable", async () => {

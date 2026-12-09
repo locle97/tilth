@@ -265,7 +265,7 @@ export class Farm {
 
   async accept(jobId: string): Promise<string> {
     const job = this.requireJob(jobId);
-    if (!isReviewable(job.status)) throw new FarmError(409, `Only a delivered job can be accepted (this one is ${job.status}).`);
+    if (!isReviewable(job.status)) throw new FarmError(409, `Only a delivered or partial job can be accepted (this one is ${job.status}).`);
     const detail = await this.job(jobId);
     if (!detail?.deliverable) throw new FarmError(409, "This job has no deliverable to accept.");
     const date = localDate(this.o.now());
@@ -291,7 +291,7 @@ export class Farm {
     if (!n) throw new FarmError(400, "Say what to change after revise:");
     if (n.length > MAX_NOTE_CHARS) throw new FarmError(400, `Revision notes are limited to ${MAX_NOTE_CHARS} characters.`);
     const job = this.requireJob(jobId);
-    if (!isReviewable(job.status)) throw new FarmError(409, `Only a delivered job can be revised (this one is ${job.status}).`);
+    if (!isReviewable(job.status)) throw new FarmError(409, `Only a delivered or partial job can be revised (this one is ${job.status}).`);
     const rev = this.o.store.addRevision(jobId, n);
     this.start(jobId);
     return rev;
@@ -315,11 +315,17 @@ export class Farm {
     this.start(jobId);
   }
 
-  /** Raises (or lowers) a job's budget cap. A paused job still needs Resume. */
+  /**
+   * Raises (or lowers) a job's budget cap. Raising the cap of a job paused at
+   * its cap carries on at once ("raise cap and go on", §8.7); if the next
+   * step still does not fit, the job simply pauses again.
+   */
   async setBudget(jobId: string, buckets: number): Promise<void> {
-    this.requireJob(jobId);
+    const job = this.requireJob(jobId);
     if (!Number.isFinite(buckets) || buckets <= 0 || buckets > 100) throw new FarmError(400, "A job's budget must be between 0 and 100 buckets.");
+    const raised = buckets > job.budget;
     this.o.store.setBudget(jobId, buckets);
+    if (raised && job.status === "paused" && job.pauseReason === "budget_cap") this.start(jobId);
   }
 
   /** At a budget cap: skip what has not run and go straight to the Barn with what exists (§8.7). */
@@ -468,6 +474,7 @@ export class Farm {
 
       if (ctx.finishEarly) {
         // Finish with what exists: skip remaining work; Barns still run with partial inputs.
+        ctx.step = store.nextWaveStep(ctx.id);
         const skip = pending.filter((n) => ctx.nodes.get(n)!.type !== "barn");
         for (const n of skip) this.recordSkip(ctx, n, this.iterOf(ctx, runs, n), "skipped: finished early at the budget cap", 0, { finishedEarly: true });
         pending = pending.filter((n) => !skip.includes(n));

@@ -25,7 +25,7 @@ pnpm start:mock    # the same app with canned pieces: no CLI, no tokens
 pnpm dev           # API on 4748 + Vite with hot reload on 4747
 ```
 
-Options for `pnpm start` (append after `--` where your shell needs it): `--brain <dir>` (default `~/Tilth/Brain`, or `TILTH_BRAIN`), `--data <dir>` (default `~/.tilth`), `--port <n>`, `--mock`, `--claude <path to CLI>`.
+Options for `pnpm start` (append them directly, without `--`: pnpm 10 passes a `--` through and the server rejects it): `--brain <dir>` (default `~/Tilth/Brain`, or `TILTH_BRAIN`), `--data <dir>` (default `~/.tilth`), `--port <n>`, `--mock`, `--claude <path to CLI>`.
 
 ### Talk to a real farmhand
 

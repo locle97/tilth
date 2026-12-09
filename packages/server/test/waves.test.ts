@@ -137,6 +137,7 @@ describe("messages are delivered at wave boundaries", () => {
     // All three reach the Foreman at the Barn: one direct, two undelivered (no later run).
     const barn = runner.calls.find((c) => who(c) === "foreman")!.userPrompt;
     expect(barn).toContain("undelivered note for Pip");
+    expect(barn).toContain("do not tell the reader that anything is unresolved");
     expect(barn).toContain("undelivered note for Tansy");
   });
 });
@@ -273,9 +274,8 @@ describe("budget cap", () => {
     expect(ran).toBeGreaterThan(0);
     expect(ran).toBeLessThan(3);
 
-    // Raise the cap and resume: the rest runs; finished plots are not re-run.
+    // Raising the cap carries on by itself: the rest runs; finished plots are not re-run.
     await t.farm.setBudget(id, 50);
-    await t.farm.resume(id);
     await t.farm.settled(id);
     job = (await t.farm.job(id))!;
     expect(job.status).toBe("delivered");
