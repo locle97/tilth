@@ -1,8 +1,8 @@
-# Tilth — farm-style AI agents: design document
+# Tilth — a crew of AI farmers: design document
 
 Dec 9, 2026 · @Loc Le Phat
 
-Tilth is an original, farm-themed app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. It takes about 21–26.5 weeks for one developer, across eight milestones. A ninth milestone, M8, is the planned v2 follow-on: a sandboxed Workshop that can change code in one imported repository.
+Tilth is an original, farm-themed app where a crew of AI farmers works together on your goals, on your own Claude login: you brief the crew in plain steps and watch them work one field until it is ready to harvest. It takes about 22.5–28.5 weeks for one developer, across nine milestones (M0–M7 plus M3b). A further milestone, M8, is the planned v2 follow-on: a sandboxed Workshop that can change code in one imported repository.
 
 ## Working name and assumptions
 
@@ -22,251 +22,249 @@ Assumptions used throughout (not yet decided; see Open questions):
 
 ## 1. Summary and vision
 
-Tilth is a small isometric farm that runs on your desk. The farmhands are AI agents. You hand the farm a job in plain language ("write this week's market newsletter", "should we raise the Pro price?"), and the farm does it: farmhands research, draft, check each other's work and bring the result to the barn.
+Tilth is a small farm that runs on your desk, where a crew of AI farmers works together on your goals. You give the farm a goal in plain language ("write this week's market newsletter", "should we raise the Pro price?"), pick or adjust a crew, and the farmers do it: each has a role, they hand work to each other, check each other's work, and the lead brings the result in as a harvest.
 
-What makes Tilth different from a chat window is that **the workflow is the farm itself**. You place buildings on a grid and connect them with paths. A Plot is a farmhand doing one piece of work. A Barn merges. An Inspector's Hut reviews. A Crossroads branches. A Rain Gauge loops until a check passes. A Market Stall is the only place anything leaves the farm, and it always rings a bell for your approval first. The layout compiles to a validated graph that a runtime engine executes, and you watch it happen: produce is carried along the paths, notes appear as signs, the water tank (your token budget) drains.
+What makes Tilth different from a chat window is that **you shape the team, not a diagram**. A plan is the goal, the crew and the steps in order: who does what, who checks it, and who puts it together at the end. You read it top to bottom like a recipe. Under the hood each plan compiles to a validated graph that the wave engine runs, but you never draw that graph. While the crew works, you watch one field (your goal) where each farmer tends their own row; the rows grow as the work gets done, and when the whole field is ripe it is ready to harvest. Nothing leaves the farm without your OK: a step called "Ask me before sending" always stops for your approval first.
 
 Three principles:
 
-1. **Building a workflow should feel like laying out a farm, not like writing YAML.** The six team patterns become starter Blueprints, and anything else can be built.
-2. **The game layer tells the truth.** Every game element maps to a real quantity: crop quality is a review score, water is tokens, a farmhand's traits are its standing rules. Nothing is decorative scorekeeping.
-3. **The farm never acts behind your back.** Read freely, write to the Brain, and stop at the Market Stall.
+1. **Planning work should feel like briefing a team, not like wiring a machine.** Goal, crew, steps, checks, in plain words. The six team patterns are starter plans, and anything else is a few steps away.
+2. **The farm tells the truth.** Every element of the picture maps to a real quantity: a row's growth is that farmer's progress, the field's ripeness is the job's progress, a check that sends work back is a real review, the spending meter is tokens. Nothing is decorative scorekeeping.
+3. **The farm never acts behind your back.** Read freely, write to the Brain, and stop at "Ask me before sending".
+
+**Vocabulary.** The words people see are plain (goal, farmer, crew, step, check, lead, harvest). Sections 7 to 9 describe the engine and keep its internal node names (`seed_shed`, `plot`, `inspector_hut`, `rain_gauge`, `long_table`, `barn`, `crossroads`, `market_stall`), because they are the stored `tilth.layout/1` format that M2 and M3 built. Those names never appear in the UI. Section 7.0 shows how a plan becomes a layout. The crew model replaced a building-placement editor on 2026-12-09; see [crew-model.md](crew-model.md) for the reasoning and mockups.
 
 ## 2. Goals and non-goals
 
 | # | Goal | How we will know |
 | --- | --- | --- |
-| G1 | Arbitrary workflows composed by placing buildings and paths | A user builds a layout not in the starter set and runs it without editing JSON |
-| G2 | Layouts compile to a validated, bounded graph | The validator rejects every unbounded loop and ungated outbound action in the test corpus |
-| G3 | Real back-and-forth between agents, not just notes read at merge time | Messages are delivered at wave boundaries; the Long Table gives a full read-and-revise round |
-| G4 | The Foreman can propose a layout for a task | Ghost-tile proposal that the user accepts, edits or discards |
+| G1 | Any team workflow can be described as a goal, a crew and plain steps | A user builds a plan not in the starter set and runs it without editing JSON or drawing a graph |
+| G2 | Plans compile to a validated, bounded graph | The validator rejects every unbounded loop and ungated outbound action in the test corpus |
+| G3 | Real back-and-forth between farmers, not just notes read at the end | Notes are delivered between steps; "Talk it over" gives a full read-and-revise round |
+| G4 | The lead can suggest a plan for a goal | A suggested plan that the user starts, edits or scraps |
 | G5 | Costs are visible before and during a job | Estimate shown before start; hard budget cap enforced by the engine |
 | G6 | Everything is inspectable and resumable | Kill the server mid-job, restart, and the job resumes from the last finished node |
-| G7 | A work mode with no game flourishes | Same features, flat plan view, no animation dependency |
+| G7 | A work mode with no game flourishes | Same features, a plain table instead of the field, no animation dependency |
 
 **Non-goals for v1:**
 
-- **No code execution or file access for agents.** No Bash, no file tools. Farmhands get web search and connector tools only. (v2 lifts this for Workshop runs only, inside a sandbox, and still without Bash: see M8.)
+- **No code execution or file access for agents.** No Bash, no file tools. Farmers get web search and connector tools only. (v2 lifts this for Workshop runs only, inside a sandbox, and still without Bash: see M8.)
 - **No multi-user or cloud hosting.** One person, one machine.
-- **No general-purpose automation platform.** No webhooks, arbitrary HTTP nodes or custom code nodes. The catalogue is nine buildings. (v2 adds a tenth, the Workshop: see M8.)
+- **No general-purpose automation platform.** No webhooks, arbitrary HTTP nodes or custom code nodes. There are six step kinds. (v2 adds a seventh, Build code in the Workshop: see M8.)
 - **No real-time agent chat.** Agents talk at wave boundaries. Free-running conversation between processes is expensive and hard to bound.
 - **No game economy.** No currency, shop, streaks, timers or decay.
-- **No giant roster.** Eight farmhands and a Foreman to start.
+- **No giant roster.** Eight farmers and a Foreman (the default lead) to start.
 
 ## 3. Users and core use cases
 
 **Primary user:** a solo operator (founder, consultant, analyst, writer) who already pays for Claude, has a few connectors set up (mail, calendar, docs, a tracker), and repeats the same five to ten kinds of knowledge job every week.
 
-**Secondary user (later):** a small team that shares Blueprints as JSON files.
+**Secondary user (later):** a small team that shares plans as JSON files.
 
-### 3.1 Job A: weekly market newsletter (Relay with an Inspector and a bounded loop)
+### 3.1 Job A: weekly market newsletter (pass it along, with a check)
 
-Layout: `Seed Shed → Plot (Wren, research) → Plot (Tansy, draft) → Inspector's Hut (Fitch, facts) → Rain Gauge → Barn → Market Stall`, with a channel from the Rain Gauge back to Tansy's plot.
+Plan: 1 Research (Wren) → 2 Draft (Tansy), checked by Fitch for facts, sent back up to 2 times → 3 Put it together (Foreman) → 4 Ask me before sending.
 
-1. Monday 07:30, the Almanac starts the chore "Weekly newsletter". The Seed Shed loads the task text, `Newsletter/style-guide.md` and the five Brain notes that best match the task.
-2. Wren searches the web and reads the user's saved-links connector. Output: a sourced brief, about 600 words, carried along the path as a crate.
+1. Monday 07:30, the schedule starts the repeating job "Weekly newsletter". The goal loads the task text, `Newsletter/style-guide.md` and the five Brain notes that best match the task.
+2. Wren searches the web and reads the user's saved-links connector. Output: a sourced brief, about 600 words, handed to Tansy (a crate carried to her row).
 3. Tansy drafts the newsletter from the brief and the style guide.
 4. Fitch checks every claim against Wren's sources and returns `{"score": 3, "verdict": "revise", "issues": [...]}`.
-5. The Rain Gauge rule is `review.score >= 4`. It fails, so water runs back down the channel: Tansy runs again with the draft and the issues. The loop allows 2 iterations. The second review scores 4. Pass.
-6. The Barn (Foreman) produces the final text and a subject line.
-7. The Market Stall prepares the exact payload (recipient list, subject, body) and rings the bell. The user reads it, edits one sentence, and approves. Only then is the mail connector's send tool called, with exactly the approved payload.
+5. The check's "good enough" rule is `review.score >= 4`. It fails, so the draft goes back to Tansy with the issues, and her row shrinks back a stage. The check allows 2 send-backs. The second review scores 4. Pass.
+6. The Foreman puts it together: the final text and a subject line.
+7. "Ask me before sending" prepares the exact payload (recipient list, subject, body) and rings the bell. The user reads it, edits one sentence, and approves. Only then is the mail connector's send tool called, with exactly the approved payload.
 8. The deliverable, the brief and the review are filed in `Brain/Jobs/2026-12-14-weekly-newsletter/`.
 
-Estimated cost shown before start: 6 to 8 runs, 28 to 40 buckets (see 8.7).
+Estimated cost shown before start: 6 to 8 farmer turns, 280k to 400k tokens (see 8.7).
 
-### 3.2 Job B: pricing decision (Bake-off)
+### 3.2 Job B: pricing decision (try three ways)
 
-Layout: `Seed Shed → 3 parallel Plots → Barn (mode: pick_or_blend)`. No Market Stall; the result stays on the farm.
+Plan: 1 one step with three farmers working side by side → 2 Put it together, picking the best. No "Ask me before sending"; the result stays on the farm.
 
 1. Task: "Should we raise Pro from $29 to $39? Recommend, with risks."
-2. Three farmhands work independently with different briefs: Bram (unit economics, from the metrics connector), Wren (competitor pricing, from the web), Sorrel (customer-reaction scenarios, from support tickets). `board` access is `inputs` for all three so they cannot see each other's work.
-3. The Barn receives three attempts. In `pick_or_blend` mode the Foreman states which attempt it prefers, why, and what it took from the others. The memo includes a short "where the attempts disagreed" section.
+2. Three farmers work independently with different briefs: Bram (unit economics, from the metrics connector), Wren (competitor pricing, from the web), Sorrel (customer-reaction scenarios, from support tickets). `board` access is `inputs` for all three so they cannot see each other's work.
+3. The lead gets three attempts and picks the best (`pick_or_blend`): the Foreman states which attempt it prefers, why, and what it took from the others. The memo includes a short "where the attempts disagreed" section.
 4. The user types `revise: always give the break-even churn number`. Tilth proposes a standing rule for Bram; the user confirms (see 9.3).
 
 Because this is three parallel runs on the deep tier, the estimate dialog appears before start.
 
-### 3.3 Job C: product launch (custom layout with Crossroads and Long Table)
+### 3.3 Job C: product launch (custom plan with Decide which way and Talk it over)
 
 1. Task: "Prepare the launch of feature X for next Tuesday."
-2. `Seed Shed → Crossroads (judge mode)`. The judge classifies the launch as `minor` or `major` from the task and the linked spec in the Brain.
-3. `minor` branch: one Plot (Tansy writes a changelog entry) → Barn.
-4. `major` branch: three parallel Plots (Tansy: announcement post; Hale: customer email; Sorrel: launch checklist with owners and dates) → **Long Table**. Each of the three reads the whole Notice Board and revises its own piece once. Hale's email picks up the date Sorrel chose, and Tansy's post stops promising something the checklist does not include.
-5. → Inspector's Hut (Juniper, tone and consistency) → Barn → two Market Stalls: "Create draft in the mail tool" and "Post to the team channel". Two bells, two separate approvals.
+2. Step 1 is **Decide which way**: the lead classifies the launch as `minor` or `major` from the task and the linked spec in the Brain.
+3. `minor`: one step (Tansy writes a changelog entry) → Put it together.
+4. `major`: one step with three farmers (Tansy: announcement post; Hale: customer email; Sorrel: launch checklist with owners and dates) → **Talk it over**. Each of the three reads everyone's work and revises its own piece once. Hale's email picks up the date Sorrel chose, and Tansy's post stops promising something the checklist does not include.
+5. → Edit (Juniper, tone and consistency across all three pieces) → Put it together (Foreman) → two "Ask me before sending" steps: "Create draft in the mail tool" and "Post to the team channel". Two bells, two separate approvals.
 
-The untaken branch is marked `skipped` and its buildings stay dim.
+The untaken option's steps are marked `skipped` and their rows stay bare.
 
-### 3.4 Job D: inbox triage (Solo, as a daily chore)
+### 3.4 Job D: inbox triage (one farmer, as a daily scheduled job)
 
-One Plot (Hale) reads the last 24 hours of mail through read-only connector tools and writes `Brain/Daily/2026-12-09-inbox.md`: what needs a reply, suggested replies, what can wait. No Market Stall, so nothing is sent. This is the "first five minutes" job and the first chore most users will schedule.
+One farmer (Hale) reads the last 24 hours of mail through read-only connector tools and writes `Brain/Daily/2026-12-09-inbox.md`: what needs a reply, suggested replies, what can wait. No "Ask me before sending", so nothing is sent. This is the "first five minutes" job and the first job most users will schedule.
 
 ## 4. Concepts and glossary
 
-| Farm term | Technical term | Notes |
+| Plain term (what people see) | Technical term | Engine form |
 | --- | --- | --- |
 | Farm | Workspace | One per install in v1 |
-| Layout | Workflow graph (editable) | Nodes, edges, grid positions |
-| Blueprint | Saved, reusable layout template | Exportable JSON |
-| Job | One execution of a layout for a task | Has its own Notice Board |
-| Foreman | Lead agent | Plans, merges, performs approved outbound actions |
-| Farmhand | Worker agent | A role prompt, skills, standing rules |
-| Inspector | Farmhand doing a review node | Same roster, different job |
-| Plot / Field | Worker node | One agent run producing one piece |
-| Barn | Merge / synthesis node | Run by the Foreman by default |
-| Inspector's Hut | Review node | Emits a structured review |
-| Crossroads | Branch node | Rule mode or judge mode |
-| Rain Gauge | Loop check node | Pass port and retry port |
-| Channel | Back edge (retry) | The only edge allowed to point backwards |
-| Long Table | Read-all-and-revise macro node | The Huddle pattern as a building |
-| Market Stall | Outbound action node | Always gated |
-| Seed Shed | Input node | Task text plus Brain context |
-| Farmhouse | The Brain | A folder of markdown notes |
-| Notice Board | Job board / blackboard | Per-job shared state; ambient, not wired |
-| Path | Forward data edge | Carries artifacts |
-| Produce / crate | Artifact | Markdown plus metadata |
-| Sign / speech bubble | Message | `@name: note` |
-| Wave | Round | A set of nodes that run in parallel |
-| Bell | Approval request | Blocks until the user answers |
-| Water, bucket | Token budget unit | 1 bucket = 10,000 standard-tier-equivalent tokens |
-| Crop quality | Review score | 1 to 5 |
-| Almanac | Scheduler and calendar |  |
-| Chore | Routine (scheduled job) |  |
-| Trait | Standing rule, shown on a farmhand's card |  |
-| Harvest log | List of finished deliverables |  |
+| Goal | Job input: task text plus Brain context | `seed_shed` node |
+| Farmer | Worker agent: a role prompt, skills, standing rules | Roster file in `Brain/Hands/` |
+| Lead | The farmer who plans, puts the work together and performs approved outbound actions | Usually the Foreman; runs the `barn` |
+| Crew | The farmers on one plan | Agents bound in the layout |
+| Plan | A goal plus the crew plus ordered steps; saved plans are reusable | `tilth.plan/1`, compiled to `tilth.layout/1` |
+| Starter plan | One of the six built-in plans | Blueprint JSON in `packages/shared/blueprints/` |
+| Step | One stage of a plan; several farmers in one step work side by side | One wave |
+| Do the work | A farmer does one piece of the goal | `plot` node |
+| Check | A farmer reviews a step's work; if it isn't good enough it goes back with the fixes, up to N times | `inspector_hut` + `rain_gauge` + channel |
+| Talk it over | Everyone in the step reads everyone's work and revises their own once | `long_table` node |
+| Decide which way | The lead (or a rule) picks which steps come next | `crossroads` node |
+| Ask me before sending | One outbound action, always approved by you first | `market_stall` node |
+| Put it together | The lead combines the work, or picks the best and says why | `barn` (`merge` or `pick_or_blend`) |
+| Hand-off | A step's work goes to the next step | `path` edges, generated |
+| Note | A farmer's short message to a teammate: `@name: note` | Message, delivered at a wave boundary |
+| What the crew is saying | The job's live feed of hand-offs, notes and checks | Job board events |
+| Field | The watch view of one job: the goal as one field, one row per farmer | Pure function of the event stream |
+| Row | One farmer's part of the job; grows from seeds to ripe | That farmer's runs |
+| Harvest | The finished result, ready to open, accept or revise | Deliverable |
+| Practice run | Running a plan for free on canned work | Dry run on the mock runner |
+| Spending limit | The job's token budget, shown in tokens | Internal unit: 1 bucket = 10,000 standard-tier-equivalent tokens |
+| Farmhouse | The Brain: a folder of markdown notes; also where the crew starts and ends the day | Brain folder |
+| Habit | A standing rule, shown on a farmer's card as "things Wren remembers" | Standing rule |
+| Schedule | A job that repeats (daily, weekly) | Routine (was "Almanac" and "chore") |
+| Results | List of finished harvests | Harvest log |
 
-## 5. Game design
+## 5. Product design
 
-### 5.1 The world
+### 5.1 Three screens
 
-The farm is a **16 × 12 tile grid** (expandable to 24 × 16 at a later unlock). Three things are always present and cannot be removed:
+Tilth has three screens: **Plan** (shape the crew and the steps), **Watch** (see the crew work) and **Results** (read, accept or revise harvests). Starting a job moves to Watch; a running job keeps its own copy of the plan, so later edits don't change it.
 
-- **The Farmhouse** (top-left): the Brain. Click it to open the notes browser and graph.
-- **The Notice Board** (beside the Farmhouse): click it to open the job board for the current job.
-- **The Water Tank** (top-right): the budget meter for the current job, and the plan-usage gauge.
+Three design decisions shape it:
 
-Everything else is placed by the player or the Foreman. Three design decisions shape the editor:
+1. **You edit a plan, not a graph.** The plan is a list: goal, crew, steps. The engine still runs a graph (section 7), generated by `planToLayout()`. Positions, ports and edges are never shown in the editor.
+2. **Each step hands everything to the next.** A step sees all of the previous step's work. Farmers in the same step work side by side and do not see each other's work until the next step (or a "Talk it over" step). This covers all six starter plans and every job in section 3; layouts that need finer wiring still run but open read-only.
+3. **The farm is for watching.** The field is drawn from the plan and the event stream. Nothing in the picture is placed by hand.
 
-1. **The Notice Board is ambient, not a wired building.** If every plot needed a path to the board, every layout would be a hairball. Each node has a `board` setting (`none`, `inputs`, `full`) that says how much of the board its agent may read.
-2. **Paths are drawn building-to-building, not tile by tile.** You drag from one building's out-port to another's in-port; the path auto-routes and reroutes when buildings move.
-3. **Grid position is cosmetic. The graph is the truth.** Plots run in parallel because of how they are connected, not where they sit. The Tidy command arranges parallel plots side by side so the picture matches, but the engine never reads coordinates.
+### 5.2 The plan editor
 
-Two more: the **Long Table** is a building for the Huddle pattern, so a full read-and-revise round is one thing you place rather than six wires. And **the loop is a channel, visually distinct from a path**: paths are brown and go forward; channels are blue and go back from a Rain Gauge to an earlier building. That is the only backwards edge the editor allows.
+![The plan screen: goal, crew, three steps with a check on step 2, cost and starter plans on the right.](img/crew-plan.png)
 
-### 5.2 Building catalogue
+From top to bottom:
 
-| Building | Function | Inputs | Outputs | Key config | Runs an agent? | Unlock |
-| --- | --- | --- | --- | --- | --- | --- |
-| **Seed Shed** | Job input: task text plus Brain context | none | `out` (seed packet) | `brain_notes[]`, `brain_search.top_k` (0–8), `ask_user_fields[]` | No | Start |
-| **Plot** | One farmhand does one piece | `in` (1–4) | `out` | `agent`, `piece`, `model`, `tools[]`, `board`, `timeout_s`, `on_fail` | Yes, 1 run | Start |
-| **Barn** | Merge inputs into one deliverable | `in` (1–6) | `out` | `mode`: `merge` or `pick_or_blend`; `min_inputs`; `agent` (default Foreman); `save_to` | Yes, 1 run | Start |
-| **Inspector's Hut** | Review one artifact from one angle | `in` (1), `refs` (0–3) | `out` (review), `through` (artifact unchanged) | `agent`, `angle`, `rubric[]`, `model` | Yes, 1 run | After 3 accepted jobs |
-| **Market Stall** | One outbound action, gated | `in` (1) | `receipt` | `action`, `connector_tool`, `payload_template`; `gate` fixed to `user` | Yes, 2 runs (prepare, commit) | After the first connector is classified |
-| **Crossroads** | Route to one of 2–4 branches | `in` (1) | `a`, `b`, `c`, `d` (labelled) | `mode`: `rule` or `judge`; `branches[]`; `default` | Only in judge mode (fast tier) | After first saved Blueprint |
-| **Rain Gauge** | Check; pass forward or send back | `in` (1), `review` (0–3) | `pass`, `retry` (channel) | `condition`, `max_iterations` (1–3, default 2), `on_exhausted` | No | After first Inspector's Hut |
-| **Long Table** | Each upstream author reads the board and revises once | `in` (2–4, from Plots) | one `out` per input | `rounds` (1–2), `board` fixed to `full` | Yes, N runs per round | After first 3-plot job |
-| **Farmhouse** | The Brain | n/a | n/a | folder path | No | Always present |
-| **Notice Board** | Job board | n/a | n/a | n/a | No | Always present |
+- **Goal.** One text box, plus optional Brain notes to always include and how many matching notes to search for (0–8).
+- **The crew.** Name chips with each farmer's role. "+ add a farmer" picks from the roster. One farmer is the lead (the Foreman by default).
+- **Steps,** numbered, each a card with a kind, the farmers doing it and what to do. A line between cards says what is handed on ("hands the brief to Tansy").
+- **The last step is always "Put it together"**, done by the lead: combine everything, or pick the best and say why.
 
-Unlocks are **onboarding, not a paywall**. An "Unlock all buildings" switch is available from day one. Importing a Blueprint that uses a locked building unlocks it.
-
-### 5.3 Controls and editing UX
-
-**Modes:** `Build` (edit the layout), `Run` (watch a job), `Review` (read results). Starting a job enters Run; the layout is locked while a job uses it.
-
-| Action | Mouse | Keyboard |
+| Step kind | You set | Rules |
 | --- | --- | --- |
-| Place building | Drag from the build palette onto the grid | `1`–`9` selects, `Enter` places at cursor |
-| Connect | Drag from an out-port to an in-port; valid targets glow | `C`, then pick source and target |
-| Draw a channel (loop) | Drag from a Rain Gauge's `retry` port to an earlier building | same |
-| Configure | Click a building; a side panel opens | `E` |
-| Move / delete | Drag / `Del` | arrow keys / `Del` |
-| Tidy layout | Toolbar button | `T` |
-| Undo / redo |  | `Ctrl+Z` / `Ctrl+Shift+Z` (100 steps) |
-| Toggle plan view | Toolbar | `Tab` |
-| Dry run | Toolbar "Walk the fields" | `D` |
+| Do the work | 1–4 farmers, what each should do, optional model tier and tools | Read-only tools only |
+| Check (a line on a "Do the work" step) | Which farmer(s) check (1–3), from what angle, what "good enough" means (score, verdict, blocking issues), send back up to 1–3 times, what happens if it never passes | In v1 a check goes on a step with one farmer (the engine's loops send work back to one place); to check several farmers' work, check each in its own step |
+| Talk it over | Rounds (1–2) | Needs 2–4 farmers in the step before it |
+| Decide which way (M4) | Rule or "lead decides", the 2–4 options and which steps each option runs, a default | Not inside a check loop |
+| Ask me before sending (M4) | The action in a plain sentence, the connector tool, the payload | Always approved by you; up to 4 per plan |
+| Put it together | Combine or pick the best; how many inputs it needs at least | Always last |
 
-**Plot side panel** (the most used): farmhand picker with portraits and traits; a `piece` text box supporting `{{task}}` and `{{input}}`; model tier (`fast`, `standard`, `deep`); read-only tool checklist; board access; estimated buckets for this node.
+The right-hand panel shows the cost in tokens (low to high), what one farmer alone would cost, the spending limit, and whether the plan is ready to start. Problems are sentences on the step that has them ("Step 2 has no farmer", "This check can send work back forever"), and Start stays disabled until they are fixed. "Practice run (free)" walks the plan on the mock runner and shows the order of turns, where notes land and how checks would go, with you choosing whether each check passes.
 
-**Live validation.** Errors appear as small scarecrows on the offending building with a one-line reason ("This loop has no limit"). Start is disabled while any error exists. Warnings (crows) do not block.
+Everything works from the keyboard: arrows move between steps and fields, Enter edits, Alt+arrows reorder steps, Ctrl+Z / Ctrl+Shift+Z undo and redo (100 steps), Ctrl+S saves the plan, D starts a practice run.
 
-**Dry run ("Walk the fields").** Runs the layout on the mock runner: no tokens, canned outputs, branches chosen by the user. It shows wave order, where messages would be delivered and the cost estimate.
+**Starter plans**, named by what they do (Appendix A): One farmer, Split the work, Pass it along, Make and check, Try three ways, Talk it over. Starters are read-only; editing one makes your own copy.
 
-**Plan view.** A flat, top-down 2D rendering of the same graph: boxes and arrows, no animation. Same scene, different camera, plus a table of nodes. Default in work mode and the accessible fallback.
+### 5.3 Watching the crew work
 
-### 5.4 The Foreman sketches a plan
+![The watch screen: one field with a row per farmer, the lead walking out of the farmhouse, and the crew feed on the right.](img/crew-watch.png)
 
-When the user types a task without picking a Blueprint:
+The goal is **one field**. When the job starts, the crew walks out of the farmhouse. Each farmer works their own **row**: their role, their part of the job. A row grows from seeds to ripe as that farmer's work moves from waiting to working to done. When every row is ripe, the lead combines it all, and the field is **ready to harvest**.
 
-1. One planning call (fast tier) receives the task, the building catalogue, unlocked buildings, the roster with skills, and saved Blueprints.
-2. It returns either `{"use_blueprint": "bp_relay", "bindings": {...}, "why": "..."}` or `{"layout": {...}, "why": "..."}` (a new layout without positions).
-3. The server validates it with the editor's validator. If invalid, one repair attempt with the errors appended; still invalid → Solo Blueprint.
-4. Auto-layout assigns grid positions (7.5).
-5. The proposal appears as **ghost tiles**: translucent buildings and dotted paths, the Foreman's `why` on a sign, the cost estimate beside it.
-6. The user chooses **Accept**, **Edit** (Build mode opens) or **Scrap**.
+![The same field when finished: every row ripe, the lead with a basket at the field's edge, and an "Open the harvest" button.](img/crew-harvest.png)
 
-Foreman proposals obey stricter limits than hand-built layouts: at most 4 farmhand runs per wave, 3 waves of agent work before the merge, one loop, one Market Stall. Setting "Simple tasks skip the sketch" (on by default) starts a high-confidence Solo job immediately.
+| You see | It means |
+| --- | --- |
+| The field and its sign | Your goal, with overall progress |
+| Farmers leaving the farmhouse | The crew starting the job |
+| One row per farmer | That farmer's part, in their role |
+| A row growing from seeds to ripe | Waiting, working, done |
+| A crate carried between rows | One farmer handing work to another |
+| A checker pointing at a row, which shrinks back | A check that sent the work back for fixes |
+| A bell at the field gate | "Ask me before sending" is waiting for you |
+| A wilted row with a short reason | That farmer's run failed |
+| The whole field ripe, the lead with a basket | Everything combined; your harvest is ready |
+
+Beside the field, **What the crew is saying** tells the same story in sentences: hand-offs ("Wren → Tansy: brief is ready"), notes between farmers, check results ("Fitch → Tansy: not yet, 2 claims have no source"), and the lead's final message. A spending meter shows tokens used against the limit.
+
+**Animation never delays work.** The field renders the engine's event stream. If a run finishes in 4 seconds, the result is available in 4 seconds; the animation catches up or is skipped (1× / 4× / skip).
+
+### 5.4 The lead suggests a plan
+
+When the user types a goal without picking a plan:
+
+1. One planning call (fast tier) receives the goal, the step kinds, the roster with skills, and saved plans.
+2. It returns either `{"use_plan": "bp_relay", "bindings": {...}, "why": "..."}` or `{"plan": {...}, "why": "..."}`: a short list of steps, which is much easier for a model to write well than a graph.
+3. The server compiles and validates it. If invalid, one repair attempt with the errors appended; still invalid → One farmer.
+4. The suggestion appears in the plan editor marked "Suggested by the Foreman", with the `why` and the cost estimate.
+5. The user chooses **Start**, edits it, or **Scrap**.
+
+Suggested plans obey stricter limits than hand-made ones: at most 4 farmers per step, 3 steps of work before "Put it together", one check, one "Ask me before sending". Setting "Simple goals skip the suggestion" (on by default) starts a high-confidence One farmer job immediately.
 
 ### 5.5 Progression
 
 Every progression element is a view onto real data.
 
-| Game element | Real quantity | Rule |
+| Element | Real quantity | Rule |
 | --- | --- | --- |
-| Farmhand level (1–10) | Accepted deliverables the farmhand contributed to | Thresholds 1, 3, 6, 10, 15, 25, 40, 60, 90, 130. Cosmetic only (hat, tool, title); changes nothing about model or prompt |
-| Traits | Standing rules | Each confirmed rule is a trait badge; max 20 per farmhand |
-| Crop quality (1–5 stars) | Inspector score, overridden by the user's verdict | A `revise:` drops it by one |
-| Water | Token budget | Tank per job, plus plan-usage gauge |
-| Buildings unlocked | Features introduced | See 5.2 |
-| Harvest log | Finished deliverables | Dated list linking into the Brain |
-| Almanac | Schedule | Chores on calendar days; seasons change scenery only |
+| Farmer experience (1–10) | Accepted harvests the farmer contributed to | Thresholds 1, 3, 6, 10, 15, 25, 40, 60, 90, 130. Cosmetic only (hat, tool, title); changes nothing about model or prompt |
+| Habits | Standing rules | Each confirmed rule shows on the farmer's card; max 20 per farmer |
+| Harvest quality (1–5 stars) | Check score, overridden by the user's verdict | A `revise:` drops it by one |
+| Spending meter | Token budget | Per job, plus the plan-usage gauge |
+| Results | Finished harvests | Dated list linking into the Brain |
+| Schedule | Repeating jobs | On calendar days; real seasons only change the palette |
 
-**Chores, not seasons.** Routines are daily or weekly; seasons are quarterly, so "seasons = routines" is strained. Chores are routines, the Almanac is the calendar, and real seasons only change the palette.
+There is nothing to unlock: every step kind is available from the start. **Ribbons:** a handful at launch, each tied to a habit that makes the tool work better: *First habit kept* (confirmed a standing rule), *Measure twice* (practice run before a job over 300k tokens), *Under the line* (5 jobs under estimate), *Second pair of eyes* (a check on a job that asked before sending), *Seed saver* (reused a plan 5 times). No ribbons for volume, speed, streaks or spending.
 
-**Ribbons (achievements).** Twelve at launch, each tied to a habit that makes the tool work better, for example: *First correction kept* (confirmed a standing rule), *Measure twice* (dry run before a job over 30 buckets), *Under the line* (5 jobs under estimate), *Second pair of eyes* (an Inspector on a job that went to a Market Stall), *Good fences* (budget cap on a chore), *Seed saver* (reused a Blueprint 5 times). No ribbons for volume, speed, streaks or spending.
+### 5.6 Live feedback in plain view
 
-### 5.6 Live feedback
-
-| Event | In the world | In work mode |
+| Event | On the field | In work mode |
 | --- | --- | --- |
-| Node starts | Farmhand walks to the plot and starts working | Row turns "running" |
-| Tool call | Small icon above the farmhand (magnifier, envelope) | Text in the activity column |
-| Node finishes | Crop grows; farmhand lifts a crate | Row "done" with word count |
-| Artifact travels | Crate carried along the path | nothing |
-| Message | Sign planted beside the addressee's plot; speech bubble on delivery | Entry in messages list |
-| Review | Stars over the Inspector's Hut | Score in the row |
-| Loop retry | Water flows down the channel | "Iteration 2 of 2" |
-| Approval needed | Bell rings at the Market Stall; browser notification | Banner at the top |
-| Budget | Tank falls; amber at 80%, red at 100% | Numeric meter |
-| Failure | Wilted crop and a scarecrow with the reason | Row "failed" with reason |
-
-**Animation never delays work.** The scene renders the engine's event stream. If a run finishes in 4 seconds, the result is available in 4 seconds; the animation catches up or is skipped (1× / 4× / skip).
+| Job starts | The crew walks out of the farmhouse | Rows appear as "waiting" |
+| Farmer starts | Farmer walks to their row and starts working | Row turns "working" |
+| Tool call | Small icon above the farmer (magnifier, envelope) | Text in the activity column |
+| Farmer finishes | Row ripens; farmer lifts a crate | Row "done" with word count |
+| Hand-off | Crate carried to the next farmer's row | Feed entry |
+| Note | Speech bubble on delivery | Feed entry |
+| Check | Stars over the checked row | Score in the row |
+| Sent back | The checked row shrinks back a stage | "Try 2 of 3" |
+| Approval needed | Bell rings at the field gate; browser notification | Banner at the top |
+| Spending | Meter fills; amber at 80%, red at 100% | Numeric meter |
+| Failure | Wilted row with the reason | Row "failed" with reason |
+| Harvest | Field turns gold; the lead carries a basket to the farmhouse | "Ready" with Open button |
 
 ### 5.7 Work mode
 
-One switch in the top bar. Work mode defaults to plan view; turns off walking, crates, animals, weather and sound; hides ribbons and level-ups (they still accrue silently); shows plain labels beside farm terms ("Barn (merge)"); keeps the bell as a plain notification. Every feature is available in work mode.
+One switch in the top bar. Work mode replaces the field with a plain table of rows (farmer, role, step, status, tokens) beside the same crew feed; turns off walking, crates, weather and sound; hides ribbons and experience (they still accrue silently). The plan editor is already plain, so it is the same in both modes. Every feature is available in work mode.
 
 ### 5.8 Risks of over-gamification
 
 | Risk | Why it matters | Countermeasure |
 | --- | --- | --- |
-| Rewards for spending | XP per run would pay the user to burn tokens | Rewards come only from accepted deliverables and frugal habits |
+| Rewards for spending | Experience per run would pay the user to burn tokens | Rewards come only from accepted harvests and frugal habits |
 | Animation as latency | Waiting for a sprite to walk is a tax | Results never gated on animation |
-| Levels that misrepresent capability | A level 9 farmhand is the same model as level 1 | Levels labelled as experience; the card shows real differences (standing rules) |
-| Metaphor hiding risk | "Take it to market" sounds harmless; sending an email is not | Approval dialogs use literal language: "Send this email to 214 recipients" |
+| Experience that misrepresents capability | A level 9 farmer is the same model as level 1 | Labelled as experience; the card shows real differences (habits) |
+| Metaphor hiding risk | "Bring it to market" sounds harmless; sending an email is not | The step is literally called "Ask me before sending"; approval dialogs say "Send this email to 214 recipients" |
 | Compulsion mechanics | Streaks and decay create obligation | None exist; an idle farm stays as it was |
-| Metaphor overload | Too many farm words | Nine buildings, glossary overlay, literal labels in work mode |
-| Building for its own sake | Elaborate layouts worse than Solo | Estimate dialog always shows "Solo would cost about N buckets" |
+| Metaphor overload | Too many farm words made M3 hard to learn | Plain words for everything you configure; farm imagery only in the watch view |
+| Big crews for their own sake | Elaborate plans can be worse than one farmer | The cost panel always shows "One farmer alone: about N tokens" |
 
 ## 6. System architecture
 
 ### 6.1 Overview
 
-Three layers: a browser app (farm scene, layout editor, panels), a local Node server (compiler, wave engine, planner, gates, scheduler, Brain service, SQLite), and pluggable agent backends (headless Claude Code by default, the Anthropic API optionally, a mock runner for tests and dry runs).
+Three layers: a browser app (watch view, plan editor, panels), a local Node server (compiler, wave engine, planner, gates, scheduler, Brain service, SQLite), and pluggable agent backends (headless Claude Code by default, the Anthropic API optionally, a mock runner for tests and dry runs).
 
 ```mermaid
 flowchart LR
   subgraph Browser["Browser (localhost:4747)"]
-    Scene["Farm scene - three.js, orthographic"]
-    Editor["Layout editor and validator"]
+    Scene["Watch view: the field - three.js, orthographic"]
+    Editor["Plan editor, planToLayout and validator"]
     Panels["Panels: Notice Board, Brain, Almanac, approvals"]
   end
   subgraph Server["Node server (TypeScript)"]
@@ -352,7 +350,50 @@ interface RunResult {
 - **MockRunner.** Deterministic canned outputs by node type, with scriptable delays, failures and review scores. Powers dry runs and the whole engine test suite.
 - **Model tiers.** Nodes store a tier, not a model name. A settings table maps `fast`, `standard`, `deep` to the backend's model identifiers, so Blueprints survive model renames.
 
-## 7. Workflow graph specification
+## 7. Plans and the workflow graph
+
+### 7.0 Plan document and `planToLayout()`
+
+People edit a **plan**; the engine runs a **layout**. Schema identifier: `tilth.plan/1`. Example, the newsletter from 3.1:
+
+```json
+{
+  "schema": "tilth.plan/1",
+  "id": "plan_weekly_newsletter",
+  "name": "Weekly market newsletter",
+  "goal": { "brain_notes": ["Newsletter/style-guide.md"], "brain_search": { "top_k": 5 } },
+  "crew": ["wren", "tansy", "fitch", "foreman"],
+  "lead": "foreman",
+  "limits": { "max_runs": 12, "max_buckets": 60, "max_wall_minutes": 30 },
+  "steps": [
+    { "id": "research", "kind": "work", "label": "Research",
+      "farmers": [{ "agent": "wren", "piece": "Find this week's five most important market moves for: {{task}}. Cite every source.",
+                    "tools": ["web_search", "connector:read"] }] },
+    { "id": "draft", "kind": "work", "label": "Draft",
+      "farmers": [{ "agent": "tansy", "piece": "Write the newsletter from the brief. Follow the style guide." }],
+      "check": { "by": [{ "agent": "fitch", "angle": "factual accuracy" }],
+                 "good_enough": { ">=": [{ "var": "review.score" }, 4] },
+                 "send_back_max": 2, "if_never": "pass_with_flag" } },
+    { "id": "together", "kind": "put_together", "mode": "merge" },
+    { "id": "send", "kind": "ask_before_sending", "action": "Send the newsletter to the subscriber list",
+      "connector_tool": "mail.send", "payload_template": { "to": "list:subscribers", "subject": "{{meta.subject}}", "body": "{{input}}" } }
+  ]
+}
+```
+
+`planToLayout(plan) → layout` is a pure function in `shared`:
+
+| Plan | Layout it generates |
+| --- | --- |
+| `goal` | One `seed_shed` |
+| A `work` step with N farmers | N `plot` nodes, each fed by every output of the previous step |
+| A `check` on a step | One `inspector_hut` per checker (the step's output in, the previous step's outputs as `refs`), one `rain_gauge` with `condition` = `good_enough`, `max_iterations` = `send_back_max`, and a `channel` back to the step's plot. In v1 a checked step has one farmer |
+| `talk_it_over` | One `long_table` over the previous step's plots |
+| `decide` | One `crossroads`; each option's steps become that branch |
+| `put_together` | One `barn` run by the lead |
+| `ask_before_sending` | One `market_stall`, `gate: "user"` |
+
+Positions come from auto-layout (7.5), so the scene can draw any plan. Then the layout goes through the unchanged validator and compiler (7.4, 7.5). Each step becomes one wave of agent work. `layoutToPlan()` is the inverse for layouts with this shape; all six starters and every layout `planToLayout()` produces round-trip exactly (tested). A layout that does not fit, such as a hand-written file with custom wiring, still validates and runs, and opens read-only in the plan view.
 
 ### 7.1 Layout document
 
@@ -754,24 +795,25 @@ Brain/
 
 ## 11. Milestones
 
-Eight milestones take about 21–26.5 weeks for one developer, each ending in something demonstrable. Ranges reflect real uncertainty, mostly in M0 (CLI behaviour) and M3 (editor feel). Art is deliberately late: until M6 the farm is coloured boxes and capsule-shaped farmhands.
+Nine milestones (M0–M7 plus M3b) take about 22.5–28.5 weeks for one developer, each ending in something demonstrable. Ranges reflect real uncertainty, mostly in M0 (CLI behaviour) and M3 (editor feel). Art is deliberately late: until M6 the farm is coloured boxes and capsule-shaped farmers. M0–M3 are built and merged.
 
 | Milestone | Theme | Effort (weeks) | Cumulative (weeks) | Demo moment |
 | --- | --- | --- | --- | --- |
 | M0 | Foundations and spikes | 1.5–2 | 1.5–2 | One real farmhand answers from a script |
 | M1 | One farmhand, one plot | 2–2.5 | 3.5–4.5 | Type a task, get a note in the Brain |
 | M2 | Engine and six Blueprints | 3–3.5 | 6.5–8 | A Bake-off with three farmhands |
-| M3 | Build your own farm | 3–4 | 9.5–12 | An original layout, built and run |
-| M4 | Crossroads and Market Stall | 2.5–3 | 12–15 | Two bells, one approved, one rejected |
-| M5 | Foreman sketches, learning, sharing | 2.5–3 | 14.5–18 | Ghost tiles and a learned trait |
-| M6 | Almanac, game layer, work mode | 3.5–4.5 | 18–22.5 | Monday's newsletter waiting at the stall |
-| M7 | Hardening and public beta | 3–4 | 21–26.5 | A stranger installs and uses it |
+| M3 | Build your own farm (done; editor replaced in M3b) | 3–4 | 9.5–12 | An original layout, built and run |
+| M3b | Crew plans and the goal field | 1.5–2 | 11–14 | Brief a crew, watch the field ripen |
+| M4 | Decide which way and Ask me before sending | 2.5–3 | 13.5–17 | Two bells, one approved, one rejected |
+| M5 | The lead suggests plans, farmers learn, plans travel | 2.5–3 | 16–20 | A suggested plan and a learned habit |
+| M6 | Schedule, the field's art, work mode | 3.5–4.5 | 19.5–24.5 | Monday's newsletter waiting at the gate |
+| M7 | Hardening and public beta | 3–4 | 22.5–28.5 | A stranger installs and uses it |
 | M8 (v2) | The Workshop: sandboxed SDLC on one repository | 4.5–6 | after v1 | A draft pull request from an approved plan |
 
 - **With a second person** on art and frontend from M3, M3 and M6 overlap with M4 and M5, and the total falls to about four months.
-- **Useful early.** Useful to its author from M2 (fixed Blueprints, no outbound actions); fully useful for personal work from M5. If the answer to Q1 is "personal only", stop after M5 and take only the Almanac from M6: about 16 weeks.
+- **Useful early.** Useful to its author from M2 (fixed Blueprints, no outbound actions); fully useful for personal work from M5. If the answer to Q1 is "personal only", stop after M5 and take only the schedule from M6: about 17.5 weeks.
 - **After v1.** M8 (the Workshop) is v2. It is listed last, is not in the totals above, and starts only after the 0.9 beta.
-- **Cut order if time runs short:** seasonal palettes and sound; ribbons; Brain graph; `ApiRunner`; Crossroads judge mode; a second Long Table round. **Never cut:** validator, budget caps, Stall protocol, work mode, recovery.
+- **Cut order if time runs short:** seasonal palettes and sound; ribbons; Brain graph; `ApiRunner`; "lead decides" mode for Decide which way; a second Talk it over round. **Never cut:** validator, budget caps, the approval protocol behind "Ask me before sending", work mode, recovery.
 
 ### M0 — Foundations and spikes (1.5–2 weeks)
 
@@ -877,7 +919,33 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 
 **Demo:** lay out a workflow nobody designed in advance, walk the fields to check it, run it for real and save it as your own Blueprint.
 
-### M4 — Crossroads and the Market Stall (2.5–3 weeks)
+### M3b — Crew plans and the goal field (1.5–2 weeks)
+
+**Goal:** replace building placement with the crew model (5.1–5.3): you brief a crew in plain steps and watch them work one field. **Depends on:** M3. Decided 2026-12-09 after the owner tried M3's Build mode; reasoning and mockups in [crew-model.md](crew-model.md).
+
+**Kept from M3:** validator, compiler, undo/redo history, dry run, saved files and the library, the plan view as a fallback, keyboard-first editing and the Playwright suite. **Replaced:** the grid editor, the palette, port wiring, per-building side panels, Tidy and the building vocabulary in the UI.
+
+**Scope**
+
+- `tilth.plan/1` schema, `planToLayout()` and `layoutToPlan()` in `shared` (7.0); the six starters stored or derived as plans with plain names (Appendix A).
+- Plan editor: goal, crew chips with roles, step cards (Do the work, Check, Talk it over, Put it together), hand-off lines, problems as sentences, cost in tokens with the one-farmer comparison.
+- Watch view: one goal field, one row per farmer growing from seeds to ripe, the crew walking out of the farmhouse, crates for hand-offs, the checked row shrinking back on a send-back, "ready to harvest"; the crew feed ("What the crew is saying"). Placeholder art until M6.
+- Plain words across the UI (section 4); tokens shown instead of buckets; practice run renamed and kept.
+- Saved plans: save, open, duplicate, remove (to `_removed/`); starters read-only, Edit makes a copy. Existing saved M3 Blueprints that fit open as plans; others open read-only.
+
+**Acceptance criteria**
+
+- All six starters round-trip `layoutToPlan(planToLayout(p)) = p`, and `planToLayout` of each starter plan gives the same layout hash as the M2 Blueprint.
+- Property test: at least 1,000 random plan edit sequences, zero disagreements between the browser's "ready to start" and the server's decision to start.
+- Undo restores the exact prior plan for 100 consecutive steps.
+- Keyboard only, from an empty plan: goal → Wren researches → Tansy drafts, checked by Fitch up to 2 times → Foreman puts it together → a real mock run that delivers.
+- A first-time test user builds "two farmers side by side → talk it over → checked edit → put it together" in under 3 minutes with only in-app hints.
+- The watch view shows each farmer's row reaching ripe in the order of their runs, and a send-back visibly shrinks the checked row (asserted from the rendered state, not pixels).
+- No building name (Seed Shed, Plot, Barn, Inspector's Hut, Rain Gauge, Long Table, Crossroads, Market Stall) appears anywhere in the UI text (asserted by a text scan of the built app).
+
+**Demo:** type a goal, pick "Make and check", swap Juniper for Fitch, start it, and watch the field ripen row by row until the Foreman calls the harvest.
+
+### M4 — Decide which way and Ask me before sending (Crossroads and the Market Stall) (2.5–3 weeks)
 
 **Goal:** branching and safe outbound actions. **Depends on:** M3; Spike 3 from M0.
 
@@ -890,7 +958,7 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 - Local-only binding, request token, origin check.
 - Usage-limit pause and resume.
 
-**Deliverables:** two new buildings; approvals UI; a written security test report.
+**Deliverables:** two new step kinds in the plan editor (engine nodes `crossroads` and `market_stall`); approvals UI; a written security test report.
 
 **Acceptance criteria**
 
@@ -904,17 +972,17 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 
 **Demo:** run the product-launch layout, watch it take the "major" branch, hear two bells, approve one, reject the other, and find the receipt in the Brain.
 
-### M5 — The Foreman sketches, farmhands learn, Blueprints travel (2.5–3 weeks)
+### M5 — The lead suggests plans, farmers learn, plans travel (2.5–3 weeks)
 
-**Goal:** the farm proposes workflows and improves with use. **Depends on:** M3 (ghosts need the editor), M4 (proposals may include a Stall).
+**Goal:** the farm proposes workflows and improves with use. **Depends on:** M3b (suggestions open in the plan editor), M4 (suggestions may ask before sending).
 
 **Scope**
 
-- Foreman planner (5.4): Blueprint reuse or new layout, validation, one repair, Solo fallback.
-- Ghost tiles with Accept, Edit, Scrap.
+- Lead planner (5.4): reuse a saved plan or write a new one as steps, validation, one repair, One farmer fallback.
+- Suggested plan in the editor with Start, edit, Scrap.
 - Standing rules: proposal, confirmation card, per-farmhand and farm-wide, consolidation at 20.
-- Farmhand editor: add, rename, retire; traits on cards.
-- Blueprint export and import with scrubbing and review.
+- Farmer editor: add, rename, retire; habits on cards ("things Wren remembers").
+- Plan export and import with scrubbing and review.
 - Estimate calibration from history; job-wide tier override.
 
 **Deliverables:** planner with a 30-task evaluation set; learning flow; import/export.
@@ -929,17 +997,17 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 - Export then import on a second clean install yields a layout that validates and runs.
 - After 5 runs, the estimate range contains the actual cost in at least 4 of the next 5 runs on a fixed task.
 
-**Demo:** type a task, watch the Foreman sketch a farm in ghost tiles, move one building, accept, and later see your correction appear as a trait on a farmhand's card.
+**Demo:** type a goal, get a suggested plan from the Foreman, swap one farmer, start it, and later see your correction appear as a habit on that farmer's card.
 
-### M6 — Almanac, game layer and work mode (3.5–4.5 weeks)
+### M6 — Schedule, the field's art and work mode (3.5–4.5 weeks)
 
 **Goal:** scheduled work, honest progression, and the choice to switch the game off. **Depends on:** M2 for chores; M3–M5 for the game layer to reflect.
 
 **Scope**
 
-- Almanac: chores with cron-style schedules, "needs my OK", missed-chore handling (ask on start-up; never run a backlog silently), calendar view.
-- Harvest log; crop quality; levels; 12 ribbons; unlock flow with "Unlock all".
-- Art pass: building and farmhand models, walk cycles, crates, signs, bell, water tank, seasonal palettes; sound with mute.
+- Schedule: repeating jobs with cron-style schedules, "needs my OK", missed-chore handling (ask on start-up; never run a backlog silently), calendar view.
+- Results log; harvest quality; farmer experience; a handful of ribbons (nothing to unlock).
+- Art pass: the goal field and rows growing to harvest, farmhouse, farmer models, walk cycles, crates, bell at the gate, spending meter, seasonal palettes; sound with mute.
 - Work mode (5.7); 1×/4×/skip animation control.
 - Brain graph view; plan-usage gauge.
 - First-run tutorial: three guided jobs (Solo, Split & Merge, build your own).
@@ -949,15 +1017,15 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 **Acceptance criteria**
 
 - A chore scheduled one minute ahead starts within 60 seconds; with "needs my OK" it waits and does not start without approval.
-- A chore whose layout contains a Stall cannot have "needs my OK" switched off.
+- A scheduled job whose plan asks before sending cannot have "needs my OK" switched off.
 - If the server was off at a chore's time, the user is asked on start-up and nothing runs until they answer.
 - Every feature reachable in game mode is reachable in work mode (checklist verified by a Playwright run in work mode).
 - With animation on skip, time from job finish to visible result is under 500 ms.
 - No ribbon or level can be earned by a job that was not accepted (asserted).
-- The scene holds 50 fps or better with 24 buildings and 9 farmhands on a 2020-era integrated-graphics laptop.
+- The scene holds 50 fps or better with a 6-step plan and 9 farmers on the field, on a 2020-era integrated-graphics laptop.
 - A new user completes the tutorial in under 15 minutes.
 
-**Demo:** leave the farm alone on Sunday night and find Monday's newsletter waiting at the Market Stall with the bell ringing, then flip to work mode and see the same job as a plain table.
+**Demo:** leave the farm alone on Sunday night and find Monday's newsletter harvested and waiting at the field gate with the bell ringing, then flip to work mode and see the same job as a plain table.
 
 ### M7 — Hardening and public beta (3–4 weeks)
 
@@ -969,8 +1037,8 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 - Optional `ApiRunner` for users with an API key.
 - Error messages for every failure in 8.6; diagnostics export with content redacted.
 - Accessibility pass: plan view with screen reader, contrast, reduced motion.
-- Documentation: building reference, safety model, Blueprint format.
-- Ten community-style Blueprints; licence and terms decided; name and trademark check.
+- Documentation: crew and step guide, safety model, plan format.
+- Ten community-style plans; licence and terms decided; name and trademark check.
 - Soak test and a small closed beta before opening.
 
 **Deliverables:** release 0.9 beta; docs site; licence file; issue templates.
@@ -991,7 +1059,7 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 
 **Goal:** a farmhand can change code in one repository you imported, inside a fence, and the farm takes that change from a plan you approve to a draft pull request you approve. **Depends on:** all of v1 (M7), mainly the engine and budget caps (M2), the Market Stall protocol (M4) and recovery (M7).
 
-**This is v2, not part of v1.** It is planned only after the 0.9 beta is out, and it is not in the 21–26.5 week total. It lifts the first v1 non-goal ("no code execution or file access for agents") **for Workshop runs only**. Every other run in v2 keeps the v1 rule unchanged: Plots, Barns, Inspector's Huts, Long Tables and Market Stall runs still get no Bash and no file tools, and the runner still refuses them.
+**In the crew model,** the Workshop is a seventh step kind, *Build code*, done by a Builder farmer in a sandbox; in the watch view it is that farmer's row. The engine description below keeps its node and farm names. **This is v2, not part of v1.** It is planned only after the 0.9 beta is out, and it is not in the 22.5–28.5 week total. It lifts the first v1 non-goal ("no code execution or file access for agents") **for Workshop runs only**. Every other run in v2 keeps the v1 rule unchanged: Plots, Barns, Inspector's Huts, Long Tables and Market Stall runs still get no Bash and no file tools, and the runner still refuses them.
 
 **Where the ideas come from.** The lifecycle is adapted from duckit, the owner's own software factory (`locle97/duckit`), which is not the reference project of the clean-room rule. Tilth takes its principles, not its code or its size:
 
@@ -1013,7 +1081,7 @@ Left out on purpose, to keep it simple: duckit's ticket board and thirteen statu
 | --- | --- | --- |
 | Orchard | Imported repository | A local git checkout the user registers; one per Workshop job |
 | Paddock | Sandbox work copy | A git worktree of the Orchard in Tilth's data folder, on its own branch; the only place a Workshop run can write |
-| Workshop | Code work node | A macro building (like the Long Table) that runs the four steps below |
+| Workshop | Code work node | A macro node (like the Long Table) that runs the four steps below; shown as the "Build code" step |
 | Change crate | Code change artifact | Branch name, commits, diff, tree hash and check results |
 
 **The flow (one building, four steps)**
@@ -1105,7 +1173,7 @@ For B, the executor is a small interface with two implementations: an OS sandbox
 | R2 | Argument-level enforcement at the Stall is not feasible | Medium | High | Decide in M0; fallback in 8.8; worst case the Stall only creates drafts (never sends) until solved |
 | R3 | Subscription usage limits make multi-agent layouts impractical | Medium | High | Estimates, Solo comparison, Thrifty override, pause-and-resume on limit, concurrency default of 3 |
 | R4 | Multi-agent layouts cost more without being better than Solo | High | Medium | Solo comparison in every estimate; planner biased towards Solo; per-Blueprint "accepted without revision" rate in the library |
-| R5 | The editor is harder than it looks (routing, undo, validation feel) | Medium | Medium | Plan view shares the model; auto-routing instead of tile laying; property tests; M3 has the widest estimate |
+| R5 | The plan model can't express a workflow someone needs | Low | Medium | Hand-written layouts still run (read-only in the editor); add a step kind only when a real job needs it |
 | R6 | Art takes over the schedule | High | Medium | Boxes until M6; a fixed list of about 14 models; consider a properly licensed low-poly kit (Q5) |
 | R7 | Over-gamification irritates serious users | Medium | Medium | Work mode from the same codebase; no compulsion mechanics (5.8) |
 | R8 | Prompt injection through web or mail content | Medium | High | No write tools for workers; frozen payloads; highlighted unfamiliar recipients; honest statement of residual risk |
@@ -1114,7 +1182,7 @@ For B, the executor is a small interface with two implementations: an OS sandbox
 | R11 | Claude subscription terms do not allow a distributed product to drive it | Unknown | High | Treat as open (Q2); `ApiRunner` as the alternative; resolve before M7 |
 | R12 | Brain data loss or corruption | Low | High | Never overwrite; writes confined to four locations; recommend version control or backup for the Brain folder |
 | R13 | Breaking schema changes after Blueprints are shared | Medium | Medium | Versioned schema identifier; a migration function per version from the first change |
-| R14 | Solo-developer scope creep | High | Medium | Nine buildings, fixed; non-goals list; the cut order in section 11 |
+| R14 | Solo-developer scope creep | High | Medium | Six step kinds, fixed; non-goals list; the cut order in section 11 |
 | R15 | (v2) A check command or a test escapes the Paddock and reaches files, credentials or the network | Medium | High | Commands run only in the engine's sandbox with no network and a scrubbed environment; escape tests per platform; no sandbox, no Workshop |
 | R16 | (v2) No usable sandbox on native Windows, the owner's platform | Medium | High | Spike 5 first; container executor as the Windows default; WSL2 as the alternative |
 | R17 | (v2) Instructions hidden in repository files steer a Workshop run | Medium | Medium | Workshop runs hold no connector, web or git tools; the plan and the diff are both approved by the user; the reviewer sees only the diff |
@@ -1141,16 +1209,16 @@ For B, the executor is a small interface with two implementations: an OS sandbox
 | Q15 | (v2) May a Build run ask for anything beyond the named commands? | Debugging power against a smaller attack surface | No; names only, with a validated path argument |
 | Q16 | (v2) Should the Workshop ever merge, or publish without a bell for low-risk changes? | Convenience against principle 3 | No; always a draft pull request behind a bell |
 
-## Appendix A: the six starter Blueprints
+## Appendix A: the six starter plans
 
-| Blueprint | Buildings | Waves | Agent runs (worst case) |
-| --- | --- | --- | --- |
-| Solo | Seed Shed → Plot → Barn (pass-through) | 2 | 1 |
-| Split & Merge | Seed Shed → 3 Plots → Barn | 2 | 4 |
-| Relay | Seed Shed → Plot → Plot → Plot → Barn | 4 | 4 |
-| Maker + Checkers | Seed Shed → Plot → 2 Inspector's Huts → Rain Gauge (channel to Plot) → Barn | 4 | 1 + 2 + 2 × (1 + 2) + 1 = 10 |
-| Bake-off | Seed Shed → 3 Plots (`board: inputs`) → Barn (`pick_or_blend`) | 2 | 4 |
-| Huddle | Seed Shed → 3 Plots → Long Table (1 round) → Barn | 3 | 7 |
+| Starter plan | As steps | Engine layout (Blueprint id) | Waves | Agent runs (worst case) |
+| --- | --- | --- | --- | --- |
+| One farmer | 1 farmer → lead passes it through | Seed Shed → Plot → Barn (pass-through) (`bp_solo`) | 2 | 1 |
+| Split the work | 3 farmers side by side on different parts → lead puts it together | Seed Shed → 3 Plots → Barn (`bp_split_merge`) | 2 | 4 |
+| Pass it along | Research → Draft → Edit → lead finishes | Seed Shed → Plot → Plot → Plot → Barn (`bp_relay`) | 4 | 4 |
+| Make and check | Draft, checked by Juniper and Fitch, sent back up to 2 times → lead | Seed Shed → Plot → 2 Inspector's Huts → Rain Gauge (channel to Plot) → Barn (`bp_maker_checkers`) | 4 | 1 + 2 + 2 × (1 + 2) + 1 = 10 |
+| Try three ways | 3 farmers side by side on the whole goal → lead picks the best | Seed Shed → 3 Plots (`board: inputs`) → Barn (`pick_or_blend`) (`bp_bake_off`) | 2 | 4 |
+| Talk it over | 3 farmers side by side → talk it over once → lead puts it together | Seed Shed → 3 Plots → Long Table (1 round) → Barn (`bp_huddle`) | 3 | 7 |
 
 A Solo Barn in pass-through mode makes no agent run when it has exactly one input and `mode: merge`; the engine files the Plot's output directly.
 
