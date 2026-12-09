@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 420" role="img" aria-label="How two buildings get connected. Pick a source and a target. If the source port is a Rain Gauge&#x27;s retry port, the edge is a blue channel, and only allowed back to a Plot or Long Table that comes before the gauge, one channel per gauge. Any other edge is a brown path, refused if the target already comes before the source, because that would point backwards; refused too if the target&#x27;s input is full or a Long Table seat would not come from a Plot. When one building can feed the other in more than one way, a chooser lists the ways and Enter takes the first.">
+<defs><marker id="l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="lo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+<marker id="lb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f7fc1"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<rect x="20" y="170" width="150" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="95.0" y="192" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Source → target</text>
+<text x="95.0" y="210" font-size="12" text-anchor="middle" fill="currentColor">drag or C … Enter</text>
+<rect x="220" y="60" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="320.0" y="82" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Retry port of a</text>
+<text x="320.0" y="100" font-size="12" text-anchor="middle" fill="currentColor">Rain Gauge?</text>
+<polyline points="170,190 218,100" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<rect x="480" y="40" width="220" height="90" rx="6" fill="none" stroke="#2f7fc1" stroke-width="1.4"/>
+<text x="590.0" y="62" font-size="13" text-anchor="middle" fill="#2f7fc1" font-weight="600">Channel (blue)</text>
+<text x="590.0" y="80" font-size="12" text-anchor="middle" fill="currentColor">only back to a Plot or Long Table</text>
+<text x="590.0" y="96" font-size="12" text-anchor="middle" fill="currentColor">that comes before the gauge;</text>
+<text x="590.0" y="112" font-size="12" text-anchor="middle" fill="currentColor">one channel per gauge</text>
+<polyline points="420,90 478,90" fill="none" stroke="#2f7fc1" stroke-width="1.4" marker-end="url(#lb)"/>
+<text x="448" y="82" font-size="11" text-anchor="middle" fill="#2f7fc1" font-weight="400">yes</text>
+<rect x="220" y="240" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="320.0" y="262" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Path (brown)</text>
+<text x="320.0" y="280" font-size="12" text-anchor="middle" fill="currentColor">everything else</text>
+<polyline points="320,130 320,238" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<text x="334" y="190" font-size="11" text-anchor="middle" fill="#555" font-weight="400">no</text>
+<rect x="480" y="180" width="220" height="70" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="590.0" y="202" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Target comes before</text>
+<text x="590.0" y="220" font-size="12" text-anchor="middle" fill="currentColor">the source?</text>
+<polyline points="420,265 450,265 450,215 478,215" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<rect x="760" y="180" width="220" height="70" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="870.0" y="202" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Refused</text>
+<text x="870.0" y="220" font-size="12" text-anchor="middle" fill="currentColor">&quot;Paths only go forward&quot;</text>
+<polyline points="700,215 758,215" fill="none" stroke="#ff4f00" stroke-width="1.4" marker-end="url(#lo)"/>
+<text x="728" y="207" font-size="11" text-anchor="middle" fill="#ff4f00" font-weight="400">yes</text>
+<rect x="480" y="290" width="220" height="70" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="590.0" y="312" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Port full, or a seat</text>
+<text x="590.0" y="330" font-size="12" text-anchor="middle" fill="currentColor">not from a Plot?</text>
+<polyline points="590,250 590,288" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<text x="604" y="274" font-size="11" text-anchor="middle" fill="#555" font-weight="400">no</text>
+<polyline points="700,325 870,325 870,252" fill="none" stroke="#ff4f00" stroke-width="1.4" marker-end="url(#lo)"/>
+<text x="800" y="316" font-size="11" text-anchor="middle" fill="#ff4f00" font-weight="400">yes: refused with the reason</text>
+<rect x="480" y="370" width="220" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="590.0" y="395.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Drawn (or a chooser, Enter = 1)</text>
+<polyline points="590,360 590,368" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+</svg>
