@@ -94,9 +94,7 @@ test("the field: rows ripen in the order of their runs, and a send-back visibly 
   await page.getByTestId("checker-1-0").selectOption("fitch");
   await expect(page.getByTestId("starter-note")).toContainText("copy");
   await page.getByTestId("goal").fill("Spring planting plan");
-  await page.getByTestId("start").click();
-  await expect(page.getByTestId("field")).toBeVisible();
-  // Record every rendered growth value of every row.
+  // Record every rendered growth value of every row, from before Start so no change is missed however fast the runs are.
   await page.evaluate(() => {
     const w = window as unknown as { __log: { agent: string; growth: number; stage: string; t: number }[] };
     w.__log = [];
@@ -110,6 +108,8 @@ test("the field: rows ripen in the order of their runs, and a send-back visibly 
     snap();
     new MutationObserver(snap).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-growth", "data-stage"], childList: true });
   });
+  await page.getByTestId("start").click();
+  await expect(page.getByTestId("field")).toBeVisible();
   await expect(page.getByTestId("field")).toHaveAttribute("data-state", "harvest", { timeout: 30_000 });
   const log = await page.evaluate(() => (window as unknown as { __log: { agent: string; growth: number; stage: string; t: number }[] }).__log);
   // The checked row (Tansy) reached ripe, then shrank on the send-back, then ripened again.
