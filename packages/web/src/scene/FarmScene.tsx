@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { NodeType } from "@tilth/shared";
 import { FIXED, FIXED_LABELS, standingTile, type FarmView, type FixedPlace, type NodeLook, type SceneHand, type SceneNode } from "../farm-state.ts";
@@ -11,6 +11,54 @@ import { GRID_H, GRID_W, fitZoom, isoCameraPosition, tileToWorld } from "./grid.
  * a status lamp on each building, and one capsule per farmhand who walks to
  * the building it is working. The scene only renders state; it never delays work.
  */
+
+/** Build mode's overlay on the scene: cursor, marks, glow, and pointer hooks. */
+export interface SceneEdit {
+  cursor: [number, number];
+  connectFrom: string | null;
+  /** Buildings that would accept a connection from `connectFrom`. */
+  targets: Set<string>;
+  marks: Record<string, "error" | "warning">;
+  ghost: { type: NodeType; at: [number, number] } | null;
+  onTileDown: (at: [number, number]) => void;
+  onTileUp: (at: [number, number]) => void;
+  onTileHover: (at: [number, number]) => void;
+  onNodeDown: (id: string) => void;
+  onNodeUp: (id: string) => void;
+  onPortDown: (id: string) => void;
+}
+
+/** The keyboard cursor: a ring on the tile and a marker floating above it, so it shows even under a big building. */
+function Cursor({ at, color }: { at: [number, number]; color: string }) {
+  const [wx, , wz] = tileToWorld(at[0], at[1]);
+  const marker = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (marker.current) marker.current.position.y = 2.3 + Math.sin(clock.elapsedTime * 3) * 0.12;
+  });
+  return (
+    <group name="cursor">
+      <mesh position={[wx, 0.04, wz]} rotation={[-Math.PI / 2, 0, Math.PI / 4]}>
+        <ringGeometry args={[0.62, 0.74, 4, 1]} />
+        <meshBasicMaterial color={color} transparent opacity={0.9} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh ref={marker} position={[wx, 2.3, wz]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[0.22, 0.45, 4]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+    </group>
+  );
+}
+
+function Ghost({ type, at }: { type: NodeType; at: [number, number] }) {
+  const shape = SHAPES[type];
+  const [wx, , wz] = tileToWorld(at[0], at[1]);
+  return (
+    <mesh position={[wx, shape.size[1] / 2, wz]} name="ghost">
+      <boxGeometry args={shape.size} />
+      <meshLambertMaterial color={shape.color} transparent opacity={0.45} />
+    </mesh>
+  );
+}
 
 export interface FrameStats {
   fps: number;
@@ -25,8 +73,9 @@ declare global {
   }
 }
 
-function Tiles() {
+function Tiles({ edit }: { edit?: SceneEdit | undefined }) {
   const ref = useRef<THREE.InstancedMesh>(null);
+  const tileOf = (id: number | undefined): [number, number] | null => (id === undefined ? null : [id % GRID_W, Math.floor(id / GRID_W)]);
   const count = GRID_W * GRID_H;
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
@@ -44,8 +93,17 @@ function Tiles() {
     ref.current!.instanceMatrix.needsUpdate = true;
     if (ref.current!.instanceColor) ref.current!.instanceColor.needsUpdate = true;
   }, []);
+  const on = (fn: ((at: [number, number]) => void) | undefined) =>
+    fn
+      ? (e: ThreeEvent<PointerEvent>) => {
+          const t = tileOf(e.instanceId);
+          if (!t) return;
+          e.stopPropagation();
+          fn(t);
+        }
+      : undefined;
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, count]}>
+    <instancedMesh ref={ref} args={[undefined, undefined, count]} onPointerDown={on(edit?.onTileDown)} onPointerUp={on(edit?.onTileUp)} onPointerMove={on(edit?.onTileHover)} name="tiles">
       <boxGeometry args={[0.96, 0.1, 0.96]} />
       <meshLambertMaterial />
     </instancedMesh>
@@ -73,6 +131,17 @@ function Box({ at, size, color, y = 0, onClick, name }: { at: [number, number]; 
   );
 }
 
+/** An auto-routed edge: one strip per segment of its polyline. */
+function Route({ points, kind }: { points: [number, number][]; kind: "path" | "channel" }) {
+  return (
+    <group>
+      {points.slice(1).map((p, i) => (
+        <Strip key={i} from={points[i]!} to={p} kind={kind} />
+      ))}
+    </group>
+  );
+}
+
 /** A flat strip from one tile to another: a brown path or a blue channel. */
 function Strip({ from, to, kind = "path" }: { from: [number, number]; to: [number, number]; kind?: "path" | "channel" }) {
   const a = tileToWorld(from[0], from[1]);
@@ -81,7 +150,7 @@ function Strip({ from, to, kind = "path" }: { from: [number, number]; to: [numbe
   const angle = Math.atan2(b[2] - a[2], b[0] - a[0]);
   return (
     <mesh position={[(a[0] + b[0]) / 2, kind === "channel" ? 0.02 : 0.01, (a[2] + b[2]) / 2]} rotation={[0, -angle, 0]}>
-      <boxGeometry args={[len, 0.02, kind === "channel" ? 0.2 : 0.35]} />
+      <boxGeometry args={[len + (kind === "channel" ? 0.2 : 0.35), 0.02, kind === "channel" ? 0.2 : 0.35]} />
       <meshLambertMaterial color={kind === "channel" ? "#4a8fc4" : "#9b7a4c"} />
     </mesh>
   );
@@ -101,7 +170,7 @@ const SHAPES: Record<NodeType, { size: [number, number, number]; color: string }
 const LAMP: Record<NodeLook, string | null> = { idle: null, running: "#2c8be0", done: "#4fb03a", failed: "#d0402c", skipped: "#9a9a9a" };
 
 /** A plot grows a crop while it is worked; other buildings get a status lamp. */
-function Building({ node, onClick }: { node: SceneNode; onClick?: () => void }) {
+function Building({ node, onClick, edit }: { node: SceneNode; onClick?: (() => void) | undefined; edit?: SceneEdit | undefined }) {
   const crop = useRef<THREE.Mesh>(null);
   const lamp = useRef<THREE.Mesh>(null);
   const shape = SHAPES[node.type];
@@ -118,9 +187,40 @@ function Building({ node, onClick }: { node: SceneNode; onClick?: () => void }) 
   const [wx, , wz] = tileToWorld(node.at[0], node.at[1]);
   const cropColor = node.look === "failed" || node.look === "skipped" ? "#8c8c6a" : node.look === "done" ? "#d9b13b" : "#5fae3e";
   const lampColor = LAMP[node.look];
+  const mark = edit?.marks[node.id];
+  const glow = edit?.targets.has(node.id);
+  const top = Math.max(shape.size[1], 0.8);
+  const stop = (fn: (id: string) => void) => (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    fn(node.id);
+  };
   return (
     <group>
-      <Box at={node.at} size={shape.size} color={shape.color} onClick={onClick} name={node.id} />
+      {edit ? (
+        <mesh position={[wx, shape.size[1] / 2, wz]} name={node.id} onPointerDown={stop(edit.onNodeDown)} onPointerUp={stop(edit.onNodeUp)} onPointerMove={(e) => {
+            e.stopPropagation();
+            edit.onTileHover(node.at);
+          }}>
+          <boxGeometry args={shape.size} />
+          <meshLambertMaterial color={shape.color} emissive={glow ? "#7fe05a" : "#000000"} emissiveIntensity={glow ? 0.55 : 0} />
+        </mesh>
+      ) : (
+        <Box at={node.at} size={shape.size} color={shape.color} onClick={onClick} name={node.id} />
+      )}
+      {edit && (
+        // The out-port: drag from here to another building to connect (§5.3).
+        <mesh position={[wx + 0.55, 0.25, wz]} name={`port-${node.id}`} onPointerDown={stop(edit.onPortDown)}>
+          <sphereGeometry args={[0.14, 12, 10]} />
+          <meshLambertMaterial color={edit.connectFrom === node.id ? "#2c8be0" : "#f4e9c9"} emissive={edit.connectFrom === node.id ? "#2c8be0" : "#000000"} emissiveIntensity={0.4} />
+        </mesh>
+      )}
+      {mark && (
+        // A scarecrow for an error, a crow for a warning (§5.3 live validation).
+        <mesh position={[wx - 0.35, top + 0.35, wz - 0.35]} name={`${mark}-${node.id}`}>
+          {mark === "error" ? <coneGeometry args={[0.18, 0.5, 8]} /> : <sphereGeometry args={[0.14, 10, 8]} />}
+          <meshLambertMaterial color={mark === "error" ? "#d0402c" : "#e0a020"} emissive={mark === "error" ? "#d0402c" : "#e0a020"} emissiveIntensity={0.35} />
+        </mesh>
+      )}
       {node.type === "plot" && (
         <mesh ref={crop} position={[wx, 0.12, wz]} scale={[1, 0.001, 1]}>
           <boxGeometry args={[1.5, 1, 1.1]} />
@@ -248,7 +348,7 @@ function Stats() {
 
 const LOOK_TEXT: Record<NodeLook, string> = { idle: "", running: " · working", done: " · done", failed: " · failed", skipped: " · skipped" };
 
-export function FarmScene({ view, water, onOpen }: { view: FarmView; water: string; onOpen: (panel: "board" | "result") => void }) {
+export function FarmScene({ view, water, onOpen, edit }: { view: FarmView; water: string; onOpen: (panel: "board" | "result") => void; edit?: SceneEdit }) {
   const light = useMemo(() => new THREE.Vector3(10, 20, 5), []);
   const labels = useRef<Record<string, HTMLDivElement | null>>({});
   const [hovered, setHovered] = useState(false);
@@ -275,28 +375,31 @@ export function FarmScene({ view, water, onOpen }: { view: FarmView; water: stri
         <IsoCamera />
         <ambientLight intensity={0.7} />
         <directionalLight position={light} intensity={1.6} />
-        <Tiles />
-        {view.edges.map((e, i) => (
-          <Strip key={i} from={e.from} to={e.to} kind={e.kind} />
+        <Tiles edit={edit} />
+        {view.edges.map((e) => (
+          <Route key={`${e.index}-${e.points.join(";")}`} points={e.points} kind={e.kind} />
         ))}
+        {edit && <Cursor at={edit.cursor} color={edit.connectFrom ? "#2c8be0" : "#f2c230"} />}
+        {edit?.ghost && <Ghost type={edit.ghost.type} at={edit.ghost.at} />}
         <Box at={FIXED.farmhouse} size={[1.6, 1.2, 1.6]} color="#e6dccb" />
         <Box at={FIXED.tank} size={[1, 1.3, 1]} color="#6aa3c8" />
         <group onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)}>
           <Box at={FIXED.notice} size={[1.2, 0.9, 0.2]} color="#8a6239" y={0.2} onClick={() => onOpen("board")} name="notice" />
           {view.nodes
-            .filter((n) => n.type === "barn")
+            .filter((n) => n.type === "barn" && !edit)
             .map((n) => (
               <Building key={n.id} node={n} onClick={() => onOpen("result")} />
             ))}
         </group>
         {view.nodes
-          .filter((n) => n.type !== "barn")
+          .filter((n) => n.type !== "barn" || edit)
           .map((n) => (
-            <Building key={n.id} node={n} />
+            <Building key={n.id} node={n} edit={edit} />
           ))}
-        {view.hands.map((h, i) => (
-          <Farmhand key={h.agent} hand={h} offset={offsets[i]!} />
-        ))}
+        {!edit &&
+          view.hands.map((h, i) => (
+            <Farmhand key={h.agent} hand={h} offset={offsets[i]!} />
+          ))}
         <LabelTracker spots={spots} place={place} />
         <Stats />
       </Canvas>
@@ -317,11 +420,12 @@ export function FarmScene({ view, water, onOpen }: { view: FarmView; water: stri
           ref={(el) => {
             labels.current[`n:${n.id}`] = el;
           }}
-          className={`scene-label look-${n.look}`}
+          className={`scene-label look-${n.look}${edit?.marks[n.id] ? ` mark-${edit.marks[n.id]}` : ""}`}
           data-testid={`label-${n.id}`}
         >
           {n.label}
           {LOOK_TEXT[n.look]}
+          {edit?.marks[n.id] === "error" ? " ⚠" : ""}
         </div>
       ))}
     </div>

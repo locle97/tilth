@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 400" role="img" aria-label="One edit in Build mode. A key press or a mouse action becomes an editor command. The editor reducer applies a pure layout edit from the shared package, where connect checks refuse a backwards path. The new layout goes on the undo history, up to 100 steps. The browser compiles it at once with the same validator the server uses, which draws scarecrows and crows and turns Start on or off. The server&#x27;s estimate follows a moment later. When Start is pressed the server runs the same check again with its own roster and only then creates the job, which keeps its own copy of the layout.">
+<defs><marker id="l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="lo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+<marker id="lb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f7fc1"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<rect x="20" y="60" width="150" height="80" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="95.0" y="82" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Key or mouse</text>
+<text x="95.0" y="100" font-size="12" text-anchor="middle" fill="currentColor">arrows, 1–6, C, Enter</text>
+<text x="95.0" y="116" font-size="12" text-anchor="middle" fill="currentColor">drag from a port</text>
+<rect x="210" y="60" width="170" height="80" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="295.0" y="82" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Editor command</text>
+<text x="295.0" y="100" font-size="12" text-anchor="middle" fill="currentColor">editor-state.ts</text>
+<text x="295.0" y="116" font-size="12" text-anchor="middle" fill="currentColor">pure reducer</text>
+<rect x="420" y="60" width="190" height="80" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="515.0" y="82" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Layout edit</text>
+<text x="515.0" y="100" font-size="12" text-anchor="middle" fill="currentColor">shared/editor.ts</text>
+<text x="515.0" y="116" font-size="12" text-anchor="middle" fill="currentColor">addNode, connect, tidy…</text>
+<rect x="650" y="60" width="150" height="80" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="725.0" y="82" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Undo history</text>
+<text x="725.0" y="100" font-size="12" text-anchor="middle" fill="currentColor">100 steps,</text>
+<text x="725.0" y="116" font-size="12" text-anchor="middle" fill="currentColor">exact JSON back</text>
+<polyline points="170,100 208,100" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<polyline points="380,100 418,100" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<polyline points="610,100 648,100" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<rect x="420" y="190" width="190" height="70" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="515.0" y="212" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">canConnect</text>
+<text x="515.0" y="230" font-size="12" text-anchor="middle" fill="currentColor">refuses backwards paths</text>
+<text x="515.0" y="246" font-size="12" text-anchor="middle" fill="currentColor">and full ports</text>
+<polyline points="515,140 515,188" fill="none" stroke="#ff4f00" stroke-width="1.4" marker-end="url(#lo)"/>
+<text x="625" y="230" font-size="11" text-anchor="start" fill="#ff4f00" font-weight="400">refused: the reason shows in the hint bar</text>
+<rect x="650" y="190" width="150" height="90" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="725.0" y="212" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Live check</text>
+<text x="725.0" y="230" font-size="12" text-anchor="middle" fill="currentColor">compile() in the browser</text>
+<text x="725.0" y="246" font-size="12" text-anchor="middle" fill="currentColor">V01–V18 + M4 check</text>
+<polyline points="725,140 725,188" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<rect x="840" y="170" width="140" height="60" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="910.0" y="192" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Scarecrows</text>
+<text x="910.0" y="210" font-size="12" text-anchor="middle" fill="currentColor">errors on buildings</text>
+<rect x="840" y="245" width="140" height="60" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="910.0" y="267" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Start on/off</text>
+<text x="910.0" y="285" font-size="12" text-anchor="middle" fill="currentColor">off while any error</text>
+<polyline points="800,220 838,200" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<polyline points="800,250 838,272" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<rect x="650" y="320" width="150" height="60" rx="6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="725.0" y="342" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Server estimate</text>
+<text x="725.0" y="360" font-size="12" text-anchor="middle" fill="currentColor">observed costs, 300 ms</text>
+<polyline points="725,280 725,318" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#l)"/>
+<rect x="420" y="320" width="190" height="60" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="515.0" y="342" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Start</text>
+<text x="515.0" y="360" font-size="12" text-anchor="middle" fill="currentColor">server compiles again</text>
+<text x="515.0" y="376" font-size="12" text-anchor="middle" fill="currentColor">same rules, own roster</text>
+<polyline points="910,305 910,350 612,350" fill="none" stroke="#ff4f00" stroke-width="1.4" marker-end="url(#lo)"/>
+<rect x="210" y="320" width="170" height="60" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="295.0" y="342" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Job</text>
+<text x="295.0" y="360" font-size="12" text-anchor="middle" fill="currentColor">runs its own copy</text>
+<polyline points="420,350 382,350" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+</svg>

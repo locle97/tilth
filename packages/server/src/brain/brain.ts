@@ -12,7 +12,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { constants } from "node:fs";
-import { appendFile, copyFile, link, lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, link, lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 
 export const BRAIN_FOLDERS = ["Farm", "Hands", "Jobs", "Blueprints", "Daily", "Inbox"] as const;
@@ -152,6 +152,53 @@ export class Brain {
     return clean;
   }
 
+  /**
+   * Saved Blueprints (§9.4: `Blueprints/<id>.json`). Tilth owns these files:
+   * saving a Blueprint again replaces its file atomically. Only top-level
+   * `.json` files with slug names, nothing else in Blueprints/.
+   */
+  async writeBlueprint(id: string, content: string): Promise<string> {
+    const clean = normalizeRel(`Blueprints/${blueprintFile(id)}`);
+    const target = await this.abs(clean);
+    await mkdir(dirname(target), { recursive: true });
+    const tmp = this.tmpName(target);
+    await writeFile(tmp, content, { encoding: "utf8", flag: "wx" });
+    await rename(tmp, target);
+    return clean;
+  }
+
+  /** The saved Blueprint files, as `{ id, text }`; unreadable files are skipped. */
+  async readBlueprints(): Promise<{ id: string; text: string }[]> {
+    const dir = await this.abs("Blueprints");
+    let names: string[];
+    try {
+      names = await readdir(dir);
+    } catch {
+      return [];
+    }
+    const out: { id: string; text: string }[] = [];
+    for (const name of names.sort()) {
+      const m = /^([a-z][a-z0-9_-]{0,63})\.json$/.exec(name);
+      if (!m) continue;
+      try {
+        out.push({ id: m[1]!, text: await this.read(`Blueprints/${name}`) }); // read() refuses links
+      } catch {
+        /* skip */
+      }
+    }
+    return out;
+  }
+
+  /** Removing a saved Blueprint moves its file to `Blueprints/_removed/`, so nothing the user made is ever destroyed. */
+  async retireBlueprint(id: string, stamp: string): Promise<string> {
+    const from = await this.abs(`Blueprints/${blueprintFile(id)}`);
+    const rel = normalizeRel(`Blueprints/_removed/${id}-${stamp.replace(/[^0-9A-Za-z-]/g, "")}.json`);
+    const to = await this.abs(rel);
+    await mkdir(dirname(to), { recursive: true });
+    await rename(from, to);
+    return rel;
+  }
+
   /** Creates a folder under Jobs/; a clash gets a numeric suffix. Returns its relative path. */
   async createJobFolder(name: string): Promise<string> {
     for (let i = 1; i < 1000; i++) {
@@ -210,6 +257,12 @@ export class Brain {
   private tmpName(target: string): string {
     return join(dirname(target), `.${basename(target)}.${randomBytes(4).toString("hex")}.tmp`);
   }
+}
+
+/** `Blueprints/<id>.json`, for a slug id only. */
+export function blueprintFile(id: string): string {
+  if (!/^[a-z][a-z0-9_-]{0,63}$/.test(id)) throw new BrainPathError(`Not a Blueprint id: ${id}`);
+  return `${id}.json`;
 }
 
 /** A Brain-relative path joined with posix rules. */

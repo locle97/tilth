@@ -17,7 +17,8 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "demo": "pnpm --filter @tilth/server demo",
     "spike:cli": "pnpm --filter @tilth/server spike:cli",
-    "spike:live": "pnpm --filter @tilth/server spike:live"
+    "spike:live": "pnpm --filter @tilth/server spike:live",
+    "e2e": "pnpm --filter @tilth/web e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

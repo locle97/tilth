@@ -24,6 +24,21 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  e2e:
+    # Build mode's interaction suite (M3): the real server in mock mode (no tokens), driven in Chromium.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tilth/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @tilth/web e2e
+
   cli-contract:
     # Spikes 1 and 3 against the real Claude Code CLI and a scripted fake API.
     # No login or secrets: the CLI talks only to a local fake server.

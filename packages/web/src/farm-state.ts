@@ -6,16 +6,13 @@
  * position is cosmetic), so places come from the layout's node `pos`, plus the
  * three fixed buildings every farm has.
  */
-import { splitRef, type JobDetail, type Layout, type NodeRunView, type NodeType } from "@tilth/shared";
+import { FIXED_TILES, type JobDetail, type Layout, type NodeRunView, type NodeType } from "@tilth/shared";
+import { routeEdges } from "./build/routes.ts";
 
 export type FixedPlace = "farmhouse" | "notice" | "tank";
 
 /** Tile of each fixed building (16 × 12 grid). */
-export const FIXED: Record<FixedPlace, [number, number]> = {
-  farmhouse: [1, 1],
-  notice: [4, 1],
-  tank: [14, 1],
-};
+export const FIXED: Record<FixedPlace, [number, number]> = FIXED_TILES;
 
 export const FIXED_LABELS: Record<FixedPlace, string> = {
   farmhouse: "Farmhouse (Brain)",
@@ -27,7 +24,7 @@ export const TYPE_LABELS: Record<NodeType, string> = {
   seed_shed: "Seed Shed",
   plot: "Plot",
   barn: "Barn",
-  inspector_hut: "Inspector Hut",
+  inspector_hut: "Inspector's Hut",
   crossroads: "Crossroads",
   rain_gauge: "Rain Gauge",
   long_table: "Long Table",
@@ -49,6 +46,10 @@ export interface SceneEdge {
   from: [number, number];
   to: [number, number];
   kind: "path" | "channel";
+  /** Auto-routed polyline in tile coordinates, from `from` to `to`. */
+  points: [number, number][];
+  /** Index in `layout.edges`. */
+  index: number;
 }
 
 export interface SceneHand {
@@ -117,12 +118,7 @@ export function farmView(job: JobDetail | null, layout: Layout | null): FarmView
     look: nodeLook(job, layout, n.id),
   }));
   const at = new Map(nodes.map((n) => [n.id, n.at]));
-  const edges: SceneEdge[] = [];
-  for (const e of layout.edges) {
-    const a = at.get(splitRef(e.from).node);
-    const b = at.get(splitRef(e.to).node);
-    if (a && b) edges.push({ from: a, to: b, kind: e.kind });
-  }
+  const edges: SceneEdge[] = routeEdges(layout).map((r) => ({ from: r.points[0]!, to: r.points[r.points.length - 1]!, kind: r.kind, points: r.points, index: r.index }));
 
   // One capsule per farmhand. A hand that is running stands at its building;
   // the others wait at the last building they finished, or at the farmhouse.
