@@ -2,7 +2,7 @@
 
 Dec 9, 2026 · @Loc Le Phat
 
-Tilth is an original, farm-themed app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. It takes about 21–26.5 weeks for one developer, across eight milestones.
+Tilth is an original, farm-themed app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. It takes about 21–26.5 weeks for one developer, across eight milestones. A ninth milestone, M8, is the planned v2 follow-on: a sandboxed Workshop that can change code in one imported repository.
 
 ## Working name and assumptions
 
@@ -46,9 +46,9 @@ Three principles:
 
 **Non-goals for v1:**
 
-- **No code execution or file access for agents.** No Bash, no file tools. Farmhands get web search and connector tools only.
+- **No code execution or file access for agents.** No Bash, no file tools. Farmhands get web search and connector tools only. (v2 lifts this for Workshop runs only, inside a sandbox, and still without Bash: see M8.)
 - **No multi-user or cloud hosting.** One person, one machine.
-- **No general-purpose automation platform.** No webhooks, arbitrary HTTP nodes or custom code nodes. The catalogue is nine buildings.
+- **No general-purpose automation platform.** No webhooks, arbitrary HTTP nodes or custom code nodes. The catalogue is nine buildings. (v2 adds a tenth, the Workshop: see M8.)
 - **No real-time agent chat.** Agents talk at wave boundaries. Free-running conversation between processes is expensive and hard to bound.
 - **No game economy.** No currency, shop, streaks, timers or decay.
 - **No giant roster.** Eight farmhands and a Foreman to start.
@@ -735,7 +735,7 @@ Brain/
 
 **Hard rules, enforced in code and covered by tests:**
 
-1. No Bash and no file tools for any agent, ever. The runner refuses to start a run whose allowlist contains one.
+1. No Bash and no file tools for any agent, ever. The runner refuses to start a run whose allowlist contains one. (In v2 the Bash half stays as written; file tools are allowed only in a Workshop run, only inside its Paddock: see M8.)
 2. No write tool outside a Market Stall commit run.
 3. A commit run needs an `approved`, unexpired approval whose hash matches.
 4. Only the Foreman performs commit runs.
@@ -766,9 +766,11 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 | M5 | Foreman sketches, learning, sharing | 2.5–3 | 14.5–18 | Ghost tiles and a learned trait |
 | M6 | Almanac, game layer, work mode | 3.5–4.5 | 18–22.5 | Monday's newsletter waiting at the stall |
 | M7 | Hardening and public beta | 3–4 | 21–26.5 | A stranger installs and uses it |
+| M8 (v2) | The Workshop: sandboxed SDLC on one repository | 4.5–6 | after v1 | A draft pull request from an approved plan |
 
 - **With a second person** on art and frontend from M3, M3 and M6 overlap with M4 and M5, and the total falls to about four months.
 - **Useful early.** Useful to its author from M2 (fixed Blueprints, no outbound actions); fully useful for personal work from M5. If the answer to Q1 is "personal only", stop after M5 and take only the Almanac from M6: about 16 weeks.
+- **After v1.** M8 (the Workshop) is v2. It is listed last, is not in the totals above, and starts only after the 0.9 beta.
 - **Cut order if time runs short:** seasonal palettes and sound; ribbons; Brain graph; `ApiRunner`; Crossroads judge mode; a second Long Table round. **Never cut:** validator, budget caps, Stall protocol, work mode, recovery.
 
 ### M0 — Foundations and spikes (1.5–2 weeks)
@@ -985,6 +987,116 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 
 **Demo:** send a friend a link; they install it, build a small farm, and get real work back the same evening.
 
+### M8 (v2) — The Workshop: a simple, sandboxed SDLC on one imported repository (4.5–6 weeks)
+
+**Goal:** a farmhand can change code in one repository you imported, inside a fence, and the farm takes that change from a plan you approve to a draft pull request you approve. **Depends on:** all of v1 (M7), mainly the engine and budget caps (M2), the Market Stall protocol (M4) and recovery (M7).
+
+**This is v2, not part of v1.** It is planned only after the 0.9 beta is out, and it is not in the 21–26.5 week total. It lifts the first v1 non-goal ("no code execution or file access for agents") **for Workshop runs only**. Every other run in v2 keeps the v1 rule unchanged: Plots, Barns, Inspector's Huts, Long Tables and Market Stall runs still get no Bash and no file tools, and the runner still refuses them.
+
+**Where the ideas come from.** The lifecycle is adapted from duckit, the owner's own software factory (`locle97/duckit`), which is not the reference project of the clean-room rule. Tilth takes its principles, not its code or its size:
+
+| Taken from duckit | How Tilth uses it |
+| --- | --- |
+| A fresh agent session per phase, each with its own tool set | Four Workshop steps, each a separate run with its own allowlist |
+| The app makes every git change; the agent names files and never runs git | The engine creates the branch, commits, pushes and opens the pull request |
+| The app runs the project's checks itself and binds the result to the exact code tree | Check results are stored with the git tree hash; review and publish read that record, never an agent's claim |
+| The reviewer reads from git objects, not the working folder | The review step gets a diff tool and no file tools |
+| A written contract the owner approves before code is written, sealed by hash | A short change plan, approved at a bell, frozen with its SHA-256 |
+| Stopping is a normal outcome; rework is capped | A "stuck" result goes to the user; at most 2 rework rounds |
+| Dependencies are installed by the app, not the agent | The engine installs from the lockfile with install scripts off; adding a package needs the plan to name it |
+
+Left out on purpose, to keep it simple: duckit's ticket board and thirteen statuses, intake and triage, black-box QA with a verification kit, mockup approval, project memory upkeep, release and monitoring. One Workshop job is one change on one repository.
+
+**New terms**
+
+| Farm term | Technical term | Notes |
+| --- | --- | --- |
+| Orchard | Imported repository | A local git checkout the user registers; one per Workshop job |
+| Paddock | Sandbox work copy | A git worktree of the Orchard in Tilth's data folder, on its own branch; the only place a Workshop run can write |
+| Workshop | Code work node | A macro building (like the Long Table) that runs the four steps below |
+| Change crate | Code change artifact | Branch name, commits, diff, tree hash and check results |
+
+**The flow (one building, four steps)**
+
+```mermaid
+flowchart LR
+  Seed["Seed Shed: the change you want"] --> Plan
+  subgraph Workshop["Workshop (runs inside the Paddock)"]
+    Plan["1 Plan: read-only run writes a change plan"] --> Bell1{{"Bell: approve the plan"}}
+    Bell1 --> Build["2 Build: file tools in the Paddock, tests first"]
+    Build --> Check["3 Check: the engine runs the named commands in the sandbox"]
+    Check -->|fail, up to 2 rounds| Build
+    Check --> Review["4 Review: a second farmhand reads the diff only"]
+    Review -->|must-fix, same 2-round cap| Build
+  end
+  Review --> Stall["Market Stall: push branch and open draft pull request"]
+  Stall --> Bell2{{"Bell: approve the exact diff"}}
+```
+
+1. **Plan.** A run with `Read`, `Glob` and `Grep` on the Paddock writes a change plan: what will change, acceptance criteria, the files it expects to touch, which named commands prove it, and any new package. The plan is frozen with its hash and rings a bell. Nothing is written to the repository before the user approves.
+2. **Build.** A run with `Read`, `Glob`, `Grep`, `Edit` and `Write` on the Paddock, plus two Tilth tools: `run_command(name)` and `commit(paths, summary)`. It writes a failing test first where the plan has something testable, then the code. It cannot run git or a shell.
+3. **Check.** No agent. The engine runs every check command the Orchard declares, in the sandbox, on the committed code, and stores exit codes, a log tail and the tree hash. A failure goes back to Build with the log tail.
+4. **Review.** A different farmhand, with no file tools, reads the diff and the approved plan through a `read_diff` tool and returns a structured review against the acceptance criteria. Must-fix findings go back to Build.
+
+The Workshop's output is a change crate. It leaves the farm only through a **Market Stall** with a new, engine-performed action, `repo_publish`: push the Paddock branch and open a draft pull request. The bell shows the full diff, the check results and the review. The frozen payload is the tree hash, so a branch that changed after approval is refused. Tilth never merges, never pushes to the base branch and never force-pushes.
+
+**The fence: how file and command access is contained per repository**
+
+Containment is layered, and each layer is tested on its own. The agent process itself is not trusted to stay in bounds.
+
+| Layer | What it holds | How |
+| --- | --- | --- |
+| 1. Paddock | The user's own checkout is never touched | Work happens in a git worktree under Tilth's data folder (`paddocks/<orchard>/<job>`), on a branch `tilth/<job>-<slug>`. It is removed when the job is filed or cancelled |
+| 2. File tools | Reads and writes stay inside the Paddock | The run's working directory is the Paddock. Permission rules allow file tools only there, and a `PreToolUse` guard resolves every path through symlinks and denies anything outside, plus `.git/`, `.claude/`, CI and hook folders, and files matched by a secrets pattern (`.env*`, key files). The guard fails closed (exit 2) and gets the M4 startup canary |
+| 3. No shell for the agent | A farmhand never composes a command line | `Bash` stays forbidden, in v2 too. A Build run asks the engine to run a command by **name** (`test`, `lint`, `typecheck`, `build`) |
+| 4. Named commands | Only commands the user approved can run | The Orchard's commands are read from the base branch at import and confirmed by the user on a setup screen, with their text hashed. A change to them inside the Paddock is not picked up, and a changed base branch asks again |
+| 5. Command sandbox | A running test suite cannot reach the rest of the machine | The engine runs each command in an OS-level sandbox: writes limited to the Paddock and a temp folder, no read access to the home folder, no network by default (a per-Orchard domain allowlist for installs only), a scrubbed environment (no tokens, no Claude login, no SSH agent), and CPU, memory and time limits |
+| 6. Git and GitHub | Credentials never enter the fence | Branch, commit, push and pull request are made by the engine, outside the sandbox, after approval. No run sees a git credential |
+| 7. One Orchard per job | No cross-repository reach | A Workshop job is bound to one Orchard. Workshop runs get no connector tools and no web tools, so repository content cannot be sent anywhere by a tool |
+
+**Layer 5 is the open engineering question, and the milestone starts with a spike on it.** Claude Code's own sandbox covers shell commands only (its file tools, hooks and MCP servers run outside it), and it runs on macOS, Linux and WSL2 but not on native Windows, which is the owner's machine. Because the engine, not the agent, runs commands in this design, Tilth can choose the sandbox itself. Three ways were considered:
+
+| Approach | For | Against |
+| --- | --- | --- |
+| A. Give the agent Bash and switch on the CLI's built-in sandbox (duckit's way) | Least new code; the agent debugs freely | Unsandboxed on native Windows; file tools are outside it anyway; a free shell is hard to bound and to estimate |
+| **B. Agent has no shell; the engine runs named commands in a sandbox it controls (chosen)** | Same behaviour on every OS; the allowlist is a list of names; results are the engine's own record; fits "the farm never acts behind your back" | The agent cannot run an ad-hoc command to debug; needs a sandbox executor per platform |
+| C. Run the whole agent inside a container | Strongest wall | The Claude login would have to go inside the container, which is exactly what should stay out; heavy for a personal tool |
+
+For B, the executor is a small interface with two implementations: an OS sandbox on macOS, Linux and WSL2, and a container (Docker or Podman, repository mounted, network off) elsewhere, including native Windows. **If neither is available, the Workshop does not open.** It never falls back to running commands unsandboxed.
+
+**Scope**
+
+- Spike 5: the sandbox executor on Windows (container and WSL2), macOS and Linux; a written result with escape tests.
+- Orchards: import a local checkout, detect and confirm named commands, record the base branch; Paddock create, resume and clean-up.
+- `WorkshopRunner` policy: a separate, explicit tool policy for Workshop steps. Hard rule 1 becomes "no Bash for any agent, ever; file tools only in a Workshop run, only inside its Paddock".
+- A Tilth MCP server for Workshop runs with `run_command`, `commit` and `read_diff`.
+- The `workshop` building (tenth in the catalogue), its validation rules and its cost estimate; the `repo_publish` Stall action.
+- A "Code change" Blueprint: Seed Shed → Workshop → Market Stall.
+- Plan view and farm scene support: step progress, check results and the diff in the bell dialog.
+
+**Deliverables:** `docs/spikes.md` section for spike 5; Orchard setup screen; Workshop building and Blueprint; sandbox executor; updated safety documentation.
+
+**Acceptance criteria**
+
+- A Workshop run that tries to read or write outside its Paddock (absolute path, `..`, `~`, a symlink pointing out) is denied, and the file is untouched (contract test with the scripted fake API, as in M0).
+- A Workshop run with `Bash` on its allowlist is refused before any process starts; so is any non-Workshop run with a file tool.
+- A check command that tries to read `~/.ssh`, write outside the Paddock, or open a network connection fails inside the sandbox on each supported platform, and the attempt is logged.
+- With no working sandbox executor, a Workshop job is refused at start with a plain reason, and no command runs.
+- A command edited inside the Paddock (for example a changed `test` script) does not change what the engine runs without a new confirmation from the user.
+- No commit exists on the Paddock branch before the plan is approved; nothing is pushed before the Stall bell is approved; a tree hash that differs from the approved one blocks the publish.
+- The user's own checkout has the same `HEAD`, index and working tree before and after a job, including a cancelled one.
+- After 2 failed rework rounds the job ends as `done_partial` with the branch kept locally and a "stuck" note, not a loop.
+- Killing the server mid-Build and restarting resumes from the last commit in the Paddock.
+- The estimate dialog shows a Workshop's worst-case runs (1 plan + 3 builds + 3 reviews) before start.
+
+**Demo:** import a small repository, ask for "a function that returns the larger of two numbers, with a unit test", approve the plan, watch the checks go green on the farm, read the diff at the Market Stall and approve it, then open the draft pull request on GitHub. Then show a second job whose test tries to read a file outside the Paddock, and the sandbox refusing it.
+
+**Open decisions for this milestone**
+
+- Which sandbox executor is the default on native Windows: a container, or WSL2 (spike 5 decides; default: container).
+- Whether a Build run may ever get an ad-hoc read-only command (for example running one test file). Default: no, named commands only, with an optional path argument validated by the engine.
+- Whether Workshop jobs may be chores. Default: no in v2; a scheduled job that writes code is a later decision.
+
 ## 12. Risks and mitigations
 
 | # | Risk | Likelihood | Impact | Mitigation |
@@ -1003,6 +1115,10 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 | R12 | Brain data loss or corruption | Low | High | Never overwrite; writes confined to four locations; recommend version control or backup for the Brain folder |
 | R13 | Breaking schema changes after Blueprints are shared | Medium | Medium | Versioned schema identifier; a migration function per version from the first change |
 | R14 | Solo-developer scope creep | High | Medium | Nine buildings, fixed; non-goals list; the cut order in section 11 |
+| R15 | (v2) A check command or a test escapes the Paddock and reaches files, credentials or the network | Medium | High | Commands run only in the engine's sandbox with no network and a scrubbed environment; escape tests per platform; no sandbox, no Workshop |
+| R16 | (v2) No usable sandbox on native Windows, the owner's platform | Medium | High | Spike 5 first; container executor as the Windows default; WSL2 as the alternative |
+| R17 | (v2) Instructions hidden in repository files steer a Workshop run | Medium | Medium | Workshop runs hold no connector, web or git tools; the plan and the diff are both approved by the user; the reviewer sees only the diff |
+| R18 | (v2) The Workshop grows into a full software factory | High | Medium | Four fixed steps, one repository per job, never merges; the left-out list in M8 |
 
 ## 13. Open questions
 
@@ -1021,6 +1137,9 @@ Eight milestones take about 21–26.5 weeks for one developer, each ending in so
 | Q11 | Support other model backends later? | The runner allows it; prompts and tool handling need per-backend work | Claude only for v1 |
 | Q12 | Are the limits right: 4 concurrent runs, 30 runs per job, 3 loop iterations, 100 buckets per job? | They trade safety against ambition | As stated |
 | Q13 | Is "Tilth" the name? | Needed before anything public | Working name only |
+| Q14 | (v2) On native Windows, should Workshop commands run in a container or in WSL2? | Decides the sandbox executor and what the user must install | Container; decided by spike 5 |
+| Q15 | (v2) May a Build run ask for anything beyond the named commands? | Debugging power against a smaller attack surface | No; names only, with a validated path argument |
+| Q16 | (v2) Should the Workshop ever merge, or publish without a bell for low-risk changes? | Convenience against principle 3 | No; always a draft pull request behind a bell |
 
 ## Appendix A: the six starter Blueprints
 
