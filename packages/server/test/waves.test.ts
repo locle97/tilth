@@ -309,6 +309,25 @@ describe("budget cap", () => {
     expect(job.partial!.missing.map((m) => m.node)).toEqual(["attempt_c"]);
     expect(job.partial!.missing[0]!.reason).toMatch(/finished early/);
   });
+  it("finish with what exists on a Relay hands the last finished step's piece to the Barn", async () => {
+    const runner = new MockRunner({ responder: (req) => ({ text: `# Work by ${who(req)}`, usage: { inputTokens: 0, outputTokens: 20_000 } }) });
+    const t = await makeFarm(runner, { concurrency: 1 });
+    const est = (await t.farm.estimate("bp_relay")).plan!;
+    // Room for Research only (each run really costs 10 buckets).
+    const cap = est.nodes.research!.estimate.high + 0.01;
+    expect(10 + est.nodes.draft!.estimate.high).toBeGreaterThan(cap);
+    const id = await t.farm.createJob("Cover crops", undefined, { blueprint: "bp_relay", budget: cap });
+    await t.farm.settled(id);
+    expect((await t.farm.job(id))!.pauseReason).toBe("budget_cap");
+    await t.farm.finishEarly(id);
+    await t.farm.settled(id);
+    const job = (await t.farm.job(id))!;
+    expect(job.status).toBe("done_partial");
+    expect(job.partial!.missing.map((m) => m.node)).toEqual(["draft", "edit"]);
+    const barnPrompt = runner.calls[runner.calls.length - 1]!.userPrompt;
+    expect(barnPrompt).toContain("# Work by");
+    expect(job.deliverable).not.toBeNull();
+  });
 });
 
 describe("token accounting for killed runs", () => {

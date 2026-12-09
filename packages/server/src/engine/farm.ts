@@ -469,7 +469,7 @@ export class Farm {
       if (ctx.finishEarly) {
         // Finish with what exists: skip remaining work; Barns still run with partial inputs.
         const skip = pending.filter((n) => ctx.nodes.get(n)!.type !== "barn");
-        for (const n of skip) this.recordSkip(ctx, n, this.iterOf(ctx, runs, n), "skipped: finished early at the budget cap");
+        for (const n of skip) this.recordSkip(ctx, n, this.iterOf(ctx, runs, n), "skipped: finished early at the budget cap", 0, { finishedEarly: true });
         pending = pending.filter((n) => !skip.includes(n));
         if (!pending.length) continue;
       }
@@ -529,7 +529,7 @@ export class Farm {
     return `${n?.label ?? nodeId}${name ? ` (${name})` : ""}`;
   }
 
-  private recordSkip(ctx: Ctx, nodeId: string, iteration: number, reason: string, revision = 0): void {
+  private recordSkip(ctx: Ctx, nodeId: string, iteration: number, reason: string, revision = 0, meta: Record<string, unknown> = {}): void {
     const store = this.o.store;
     const n = ctx.nodes.get(nodeId);
     const runId = store.createNodeRun({
@@ -543,7 +543,7 @@ export class Farm {
       tier: null,
       waveStep: ctx.step,
     });
-    store.finishNodeRun(runId, { status: "skipped", error: reason, meta: { skipReason: reason } });
+    store.finishNodeRun(runId, { status: "skipped", error: reason, meta: { skipReason: reason, ...meta } });
   }
 
   // -- inputs --
@@ -560,7 +560,17 @@ export class Farm {
     const it = this.iterOf(ctx, runs, nodeId);
     const run = this.finished(runs, nodeId, it);
     if (!run) return null;
-    if (run.status === "skipped") return "skipped";
+    if (run.status === "skipped") {
+      // Finish with what exists: a step that never ran hands on the newest
+      // piece that reached it, so a Relay stopped after Research still
+      // delivers Research's work. The seed alone is not a piece.
+      if (!run.meta.finishedEarly) return "skipped";
+      for (const inp of ctx.plan.inputs[nodeId] ?? []) {
+        const r = this.resolveOutput(ctx, runs, arts, inp.from, inp.fromPort, depth + 1);
+        if (r && r !== "skipped" && r.artifact.kind !== "seed" && r.artifact.kind !== "review") return r;
+      }
+      return "skipped";
+    }
     const own = () => {
       const a = arts.get(run.id);
       return a ? { artifact: a, flags: (a.meta.flags as string[] | undefined) ?? [] } : null;
@@ -798,6 +808,8 @@ export class Farm {
     const flags = [...new Set(pieces.flatMap((p) => p.flags))];
     const missing = ins.missing.map((m) => m.label);
     if (pieces.length < node.config.min_inputs) {
+      if (ctx.finishEarly && pieces.length === 0)
+        return { kind: "failed", error: "Finished early before any farmhand made a piece, so there is nothing to deliver. Raise the cap and start again." };
       return { kind: "failed", error: `Only ${pieces.length} of ${pieces.length + missing.length} pieces reached the Barn "${node.label ?? node.id}", which needs at least ${node.config.min_inputs}. Missing: ${missing.join(", ")}.` };
     }
     const passThrough = ctx.plan.nodes[node.id]?.passThrough && pieces.length === 1 && !revision;

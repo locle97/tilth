@@ -1,13 +1,15 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { PLACES, standingTile, type FarmView, type Place } from "../farm-state.ts";
+import type { NodeType } from "@tilth/shared";
+import { FIXED, FIXED_LABELS, standingTile, type FarmView, type FixedPlace, type NodeLook, type SceneHand, type SceneNode } from "../farm-state.ts";
 import { GRID_H, GRID_W, fitZoom, isoCameraPosition, tileToWorld } from "./grid.ts";
 
 /**
- * The M1 farm: coloured boxes on the isometric grid (art arrives in M6), the
- * fixed Seed Shed → Plot → Barn layout, and one capsule farmhand who walks to
- * wherever the job is. The scene only renders state; it never delays work.
+ * The farm: coloured boxes on the isometric grid (art arrives in M6). M2 draws
+ * any layout read-only from its node positions: paths brown, channels blue,
+ * a status lamp on each building, and one capsule per farmhand who walks to
+ * the building it is working. The scene only renders state; it never delays work.
  */
 
 export interface FrameStats {
@@ -22,15 +24,6 @@ declare global {
     __tilth?: FrameStats;
   }
 }
-
-const LABELS: Record<Place, string> = {
-  farmhouse: "Farmhouse (Brain)",
-  notice: "Notice Board",
-  tank: "Water Tank",
-  seed: "Seed Shed",
-  plot: "Plot",
-  barn: "Barn",
-};
 
 function Tiles() {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -80,51 +73,90 @@ function Box({ at, size, color, y = 0, onClick, name }: { at: [number, number]; 
   );
 }
 
-/** A flat brown strip from one tile to another (a path). */
-function PathStrip({ from, to }: { from: [number, number]; to: [number, number] }) {
+/** A flat strip from one tile to another: a brown path or a blue channel. */
+function Strip({ from, to, kind = "path" }: { from: [number, number]; to: [number, number]; kind?: "path" | "channel" }) {
   const a = tileToWorld(from[0], from[1]);
   const b = tileToWorld(to[0], to[1]);
   const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
   const angle = Math.atan2(b[2] - a[2], b[0] - a[0]);
   return (
-    <mesh position={[(a[0] + b[0]) / 2, 0.01, (a[2] + b[2]) / 2]} rotation={[0, -angle, 0]}>
-      <boxGeometry args={[len, 0.02, 0.35]} />
-      <meshLambertMaterial color="#9b7a4c" />
+    <mesh position={[(a[0] + b[0]) / 2, kind === "channel" ? 0.02 : 0.01, (a[2] + b[2]) / 2]} rotation={[0, -angle, 0]}>
+      <boxGeometry args={[len, 0.02, kind === "channel" ? 0.2 : 0.35]} />
+      <meshLambertMaterial color={kind === "channel" ? "#4a8fc4" : "#9b7a4c"} />
     </mesh>
   );
 }
 
-function Plot({ look }: { look: FarmView["plot"] }) {
+const SHAPES: Record<NodeType, { size: [number, number, number]; color: string }> = {
+  seed_shed: { size: [1.2, 0.9, 1.2], color: "#b8955a" },
+  plot: { size: [1.8, 0.12, 1.4], color: "#6b4a2b" },
+  barn: { size: [1.8, 1.4, 1.6], color: "#a8402f" },
+  inspector_hut: { size: [1, 1, 1], color: "#7d6aa8" },
+  crossroads: { size: [0.6, 1.2, 0.6], color: "#8d8d8d" },
+  rain_gauge: { size: [0.5, 1.4, 0.5], color: "#5b9bc9" },
+  long_table: { size: [2.2, 0.6, 0.9], color: "#a7773f" },
+  market_stall: { size: [1.4, 1, 1], color: "#d08a3a" },
+};
+
+const LAMP: Record<NodeLook, string | null> = { idle: null, running: "#2c8be0", done: "#4fb03a", failed: "#d0402c", skipped: "#9a9a9a" };
+
+/** A plot grows a crop while it is worked; other buildings get a status lamp. */
+function Building({ node, onClick }: { node: SceneNode; onClick?: () => void }) {
   const crop = useRef<THREE.Mesh>(null);
-  useFrame((_, dt) => {
+  const lamp = useRef<THREE.Mesh>(null);
+  const shape = SHAPES[node.type];
+  useFrame(({ clock }, dt) => {
     const m = crop.current;
-    if (!m) return;
-    const target = look === "crop" ? 0.6 : look === "growing" ? 0.35 : look === "wilted" ? 0.15 : 0.001;
-    const s = THREE.MathUtils.damp(m.scale.y, target, 3, dt);
-    m.scale.set(1, s, 1);
-    m.position.y = 0.12 + s / 2;
+    if (m) {
+      const target = node.look === "done" ? 0.6 : node.look === "running" ? 0.35 : node.look === "failed" || node.look === "skipped" ? 0.15 : 0.001;
+      const s = THREE.MathUtils.damp(m.scale.y, target, 3, dt);
+      m.scale.set(1, s, 1);
+      m.position.y = 0.12 + s / 2;
+    }
+    if (lamp.current) lamp.current.scale.setScalar(node.look === "running" ? 1 + Math.abs(Math.sin(clock.elapsedTime * 4)) * 0.4 : 1);
   });
-  const [wx, , wz] = tileToWorld(PLACES.plot[0], PLACES.plot[1]);
-  const cropColor = look === "wilted" ? "#8c8c6a" : look === "crop" ? "#d9b13b" : "#5fae3e";
+  const [wx, , wz] = tileToWorld(node.at[0], node.at[1]);
+  const cropColor = node.look === "failed" || node.look === "skipped" ? "#8c8c6a" : node.look === "done" ? "#d9b13b" : "#5fae3e";
+  const lampColor = LAMP[node.look];
   return (
     <group>
-      <Box at={PLACES.plot} size={[2.6, 0.12, 1.8]} color="#6b4a2b" />
-      <mesh ref={crop} position={[wx, 0.12, wz]} scale={[1, 0.001, 1]}>
-        <boxGeometry args={[2.2, 1, 1.4]} />
-        <meshLambertMaterial color={cropColor} />
-      </mesh>
+      <Box at={node.at} size={shape.size} color={shape.color} onClick={onClick} name={node.id} />
+      {node.type === "plot" && (
+        <mesh ref={crop} position={[wx, 0.12, wz]} scale={[1, 0.001, 1]}>
+          <boxGeometry args={[1.5, 1, 1.1]} />
+          <meshLambertMaterial color={cropColor} />
+        </mesh>
+      )}
+      {lampColor && (
+        <mesh ref={lamp} position={[wx, Math.max(shape.size[1], 0.8) + 0.3, wz]}>
+          <sphereGeometry args={[0.13, 12, 10]} />
+          <meshLambertMaterial color={lampColor} emissive={lampColor} emissiveIntensity={0.4} />
+        </mesh>
+      )}
     </group>
   );
 }
 
-function Farmhand({ view }: { view: FarmView }) {
+/** A stable colour per farmhand id. */
+const HAND_COLORS: Record<string, string> = { pip: "#3d6fb6", tansy: "#b6453d", wren: "#3d9a5a", foreman: "#6b4f9e", juniper: "#c98a1e", fitch: "#2a8f97" };
+const SPARE = ["#a0527a", "#5f7a2a", "#8a5a2b", "#4a5fa8"];
+function handColor(agent: string): string {
+  if (HAND_COLORS[agent]) return HAND_COLORS[agent];
+  let h = 0;
+  for (const c of agent) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return SPARE[h % SPARE.length]!;
+}
+
+function Farmhand({ hand, offset }: { hand: SceneHand; offset: number }) {
   const group = useRef<THREE.Group>(null);
-  const crate = useRef<THREE.Mesh>(null);
-  const start = useMemo(() => tileToWorld(...standingTile("farmhouse")), []);
+  const start = useMemo(() => tileToWorld(...standingTile(FIXED.farmhouse)), []);
   useFrame(({ clock }, dt) => {
     const g = group.current;
     if (!g) return;
-    const [tx, , tz] = tileToWorld(...standingTile(view.target));
+    const [bx, , bz] = tileToWorld(...hand.at);
+    // Hands at the same building stand side by side.
+    const tx = bx + offset * 0.45;
+    const tz = bz;
     const dx = tx - g.position.x;
     const dz = tz - g.position.z;
     const dist = Math.hypot(dx, dz);
@@ -136,27 +168,22 @@ function Farmhand({ view }: { view: FarmView }) {
       g.position.z += (dz / dist) * step;
       g.rotation.y = Math.atan2(dx, dz);
       g.position.y = Math.abs(Math.sin(t * 12)) * 0.12;
-    } else if (view.working) {
+    } else if (hand.working) {
       g.position.y = Math.abs(Math.sin(t * 5)) * 0.08;
       g.rotation.y = Math.PI; // face the building
     } else {
       g.position.y = THREE.MathUtils.damp(g.position.y, 0, 8, dt);
     }
-    if (crate.current) crate.current.visible = view.carrying;
   });
   return (
-    <group ref={group} position={start} name="farmhand">
+    <group ref={group} position={start} name={`farmhand-${hand.agent}`}>
       <mesh position={[0, 0.45, 0]}>
         <capsuleGeometry args={[0.2, 0.45, 6, 12]} />
-        <meshLambertMaterial color="#3d6fb6" />
+        <meshLambertMaterial color={handColor(hand.agent)} />
       </mesh>
       <mesh position={[0, 0.88, 0]}>
         <sphereGeometry args={[0.16, 16, 12]} />
         <meshLambertMaterial color="#f0c9a0" />
-      </mesh>
-      <mesh ref={crate} position={[0, 0.5, 0.28]} visible={false}>
-        <boxGeometry args={[0.3, 0.22, 0.22]} />
-        <meshLambertMaterial color="#c98a3a" />
       </mesh>
     </group>
   );
@@ -189,14 +216,13 @@ function IsoCamera() {
 }
 
 /** Projects building positions to the screen every frame and moves the DOM labels. */
-function LabelTracker({ place }: { place: (p: Place, x: number, y: number) => void }) {
+function LabelTracker({ spots, place }: { spots: { key: string; at: [number, number]; h: number }[]; place: (key: string, x: number, y: number) => void }) {
   const v = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera, size }) => {
-    for (const p of Object.keys(PLACES) as Place[]) {
-      const [x, y] = PLACES[p];
-      const [wx, , wz] = tileToWorld(x, y);
-      v.set(wx, p === "plot" ? 0.3 : 1.5, wz).project(camera);
-      place(p, ((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height);
+    for (const s of spots) {
+      const [wx, , wz] = tileToWorld(s.at[0], s.at[1]);
+      v.set(wx, s.h, wz).project(camera);
+      place(s.key, ((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height);
     }
   });
   return null;
@@ -220,14 +246,29 @@ function Stats() {
   return null;
 }
 
+const LOOK_TEXT: Record<NodeLook, string> = { idle: "", running: " · working", done: " · done", failed: " · failed", skipped: " · skipped" };
+
 export function FarmScene({ view, water, onOpen }: { view: FarmView; water: string; onOpen: (panel: "board" | "result") => void }) {
   const light = useMemo(() => new THREE.Vector3(10, 20, 5), []);
-  const labels = useRef<Partial<Record<Place, HTMLDivElement | null>>>({});
+  const labels = useRef<Record<string, HTMLDivElement | null>>({});
   const [hovered, setHovered] = useState(false);
-  const place = (p: Place, x: number, y: number) => {
-    const el = labels.current[p];
+  const place = (key: string, x: number, y: number) => {
+    const el = labels.current[key];
     if (el) el.style.transform = `translate(-50%, -100%) translate(${x}px, ${y}px)`;
   };
+  const fixed = Object.keys(FIXED) as FixedPlace[];
+  const spots = [
+    ...fixed.map((p) => ({ key: p, at: FIXED[p], h: 1.5 })),
+    ...view.nodes.map((n) => ({ key: `n:${n.id}`, at: n.at, h: Math.max(SHAPES[n.type].size[1], 0.8) + 0.6 })),
+  ];
+  // Spread hands that share a tile.
+  const seen = new Map<string, number>();
+  const offsets = view.hands.map((h) => {
+    const k = h.at.join(",");
+    const i = seen.get(k) ?? 0;
+    seen.set(k, i + 1);
+    return i;
+  });
   return (
     <div style={{ position: "absolute", inset: 0, cursor: hovered ? "pointer" : "default" }}>
       <Canvas orthographic frameloop="always" style={{ background: "#cfe3c3" }}>
@@ -235,22 +276,31 @@ export function FarmScene({ view, water, onOpen }: { view: FarmView; water: stri
         <ambientLight intensity={0.7} />
         <directionalLight position={light} intensity={1.6} />
         <Tiles />
-        <PathStrip from={PLACES.seed} to={PLACES.plot} />
-        <PathStrip from={PLACES.plot} to={PLACES.barn} />
-        <PathStrip from={standingTile("farmhouse")} to={standingTile("seed")} />
-        <Box at={PLACES.farmhouse} size={[1.6, 1.2, 1.6]} color="#e6dccb" />
+        {view.edges.map((e, i) => (
+          <Strip key={i} from={e.from} to={e.to} kind={e.kind} />
+        ))}
+        <Box at={FIXED.farmhouse} size={[1.6, 1.2, 1.6]} color="#e6dccb" />
+        <Box at={FIXED.tank} size={[1, 1.3, 1]} color="#6aa3c8" />
         <group onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)}>
-          <Box at={PLACES.notice} size={[1.2, 0.9, 0.2]} color="#8a6239" y={0.2} onClick={() => onOpen("board")} name="notice" />
-          <Box at={PLACES.barn} size={[1.8, 1.4, 1.6]} color={view.barnFull ? "#c4543f" : "#a8402f"} onClick={() => onOpen("result")} name="barn" />
+          <Box at={FIXED.notice} size={[1.2, 0.9, 0.2]} color="#8a6239" y={0.2} onClick={() => onOpen("board")} name="notice" />
+          {view.nodes
+            .filter((n) => n.type === "barn")
+            .map((n) => (
+              <Building key={n.id} node={n} onClick={() => onOpen("result")} />
+            ))}
         </group>
-        <Box at={PLACES.tank} size={[1, 1.3, 1]} color="#6aa3c8" />
-        <Box at={PLACES.seed} size={[1.2, 0.9, 1.2]} color={view.seedLit ? "#e9b949" : "#b8955a"} />
-        <Plot look={view.plot} />
-        <Farmhand view={view} />
-        <LabelTracker place={place} />
+        {view.nodes
+          .filter((n) => n.type !== "barn")
+          .map((n) => (
+            <Building key={n.id} node={n} />
+          ))}
+        {view.hands.map((h, i) => (
+          <Farmhand key={h.agent} hand={h} offset={offsets[i]!} />
+        ))}
+        <LabelTracker spots={spots} place={place} />
         <Stats />
       </Canvas>
-      {(Object.keys(PLACES) as Place[]).map((p) => (
+      {fixed.map((p) => (
         <div
           key={p}
           ref={(el) => {
@@ -258,7 +308,20 @@ export function FarmScene({ view, water, onOpen }: { view: FarmView; water: stri
           }}
           className="scene-label"
         >
-          {p === "tank" ? `${LABELS[p]}: ${water}` : LABELS[p]}
+          {p === "tank" ? `${FIXED_LABELS[p]}: ${water}` : FIXED_LABELS[p]}
+        </div>
+      ))}
+      {view.nodes.map((n) => (
+        <div
+          key={n.id}
+          ref={(el) => {
+            labels.current[`n:${n.id}`] = el;
+          }}
+          className={`scene-label look-${n.look}`}
+          data-testid={`label-${n.id}`}
+        >
+          {n.label}
+          {LOOK_TEXT[n.look]}
         </div>
       ))}
     </div>

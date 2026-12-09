@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { FarmhandView, JobDetail, JobSummary, LiveMessage } from "@tilth/shared";
+import type { BlueprintView, FarmhandView, Issue, JobDetail, JobSummary, LiveMessage, PlanSummary } from "@tilth/shared";
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -16,7 +16,11 @@ export const api = {
   farmhands: () => call<FarmhandView[]>("GET", "/api/farmhands"),
   jobs: () => call<JobSummary[]>("GET", "/api/jobs"),
   job: (id: string) => call<JobDetail>("GET", `/api/jobs/${encodeURIComponent(id)}`),
-  createJob: (task: string, agent: string) => call<{ id: string }>("POST", "/api/jobs", { task, agent }),
+  blueprints: () => call<BlueprintView[]>("GET", "/api/blueprints"),
+  estimate: (blueprint: string, agent: string) => call<{ plan: PlanSummary | null; issues: Issue[] }>("POST", "/api/estimate", { blueprint, agent }),
+  createJob: (body: { task: string; agent?: string; blueprint?: string; budget?: number }) => call<{ id: string }>("POST", "/api/jobs", body),
+  setBudget: (id: string, buckets: number) => call<{ ok: true }>("POST", `/api/jobs/${encodeURIComponent(id)}/budget`, { buckets }),
+  finish: (id: string) => call<{ ok: true }>("POST", `/api/jobs/${encodeURIComponent(id)}/finish`),
   accept: (id: string) => call<{ path: string }>("POST", `/api/jobs/${encodeURIComponent(id)}/accept`),
   revise: (id: string, note: string) => call<{ revision: number }>("POST", `/api/jobs/${encodeURIComponent(id)}/revise`, { note }),
   cancel: (id: string) => call<{ ok: true }>("POST", `/api/jobs/${encodeURIComponent(id)}/cancel`),
