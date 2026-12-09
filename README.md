@@ -1,16 +1,16 @@
 # Tilth
 
-A farm-style app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. Design: [docs/design.md](docs/design.md). Overviews with diagrams: [M0](docs/m0-overview.md), [M1](docs/m1-overview.md), [M2](docs/m2-overview.md). Spike findings: [docs/spikes.md](docs/spikes.md).
+A farm-style app where a crew of AI farmers does real work on your own Claude login: you give a goal, brief the crew in plain steps, and watch them work one field until it's ready to harvest. Design: [docs/design.md](docs/design.md). Overviews with diagrams: [M0](docs/m0-overview.md), [M1](docs/m1-overview.md), [M2](docs/m2-overview.md), [M3](docs/m3-overview.md), [M3b](docs/m3b-overview.md). Spike findings: [docs/spikes.md](docs/spikes.md).
 
-Status: **M2 (Blueprints and the wave engine)**: pick one of six starter Blueprints, see the estimate, and watch several farmhands work in waves, with loops, notes between farmhands and a budget cap.
+Status: **M3b (crew plans and the goal field)**: the Plan screen edits a goal, a crew and numbered steps (Do the work, a check, Talk it over, Put it together) with problems in plain sentences and the cost in tokens; the Watch screen shows one field with a row per farmer; Results holds the harvests.
 
 ## Layout
 
 | Package | What |
 | --- | --- |
-| `packages/shared` | Types and rules used by both sides: the `AgentRunner` contract, the tool policy (hard rule 1), the layout schema, validator, compiler and estimator, and the starter Blueprints |
+| `packages/shared` | Types and rules used by both sides: the `AgentRunner` contract, the tool policy (hard rule 1), the plan and layout schemas, `planToLayout()` / `layoutToPlan()`, plan checks and edits, validator, compiler and estimator, and the six starter plans |
 | `packages/server` | Node server: job board (SQLite), Brain service, farmhands and prompts, the wave engine, HTTP + WebSocket API, runners, spikes |
-| `packages/web` | Browser app (Vite, React, react-three-fiber): task bar, farm scene, result and Notice Board panels |
+| `packages/web` | Browser app (Vite, React): Plan, Watch and Results screens; Playwright suite in `e2e/` (`pnpm e2e`) |
 
 ## Getting started
 

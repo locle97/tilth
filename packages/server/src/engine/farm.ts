@@ -1047,7 +1047,7 @@ export class Farm {
         const path = await this.writeArtifact(ctx.folder, this.fileName(node.id, it, 0), text);
         return {
           artifact: { nodeRunId: runId, port: "out", kind: "review", path, sha256: sha256(text), meta: { words: wordCount(body), farmhand: hand.id, review: meta } },
-          meta: { review: { score: meta.score, verdict: meta.verdict, blocking: meta.blocking } },
+          meta: { review: { score: meta.score, verdict: meta.verdict, blocking: meta.blocking, issues: meta.issues.slice(0, 3).map((i) => i.problem ?? "").filter(Boolean) } },
         };
       },
     });

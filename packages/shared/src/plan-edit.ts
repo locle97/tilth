@@ -328,7 +328,8 @@ export function addStep(p: CrewPlan, kind: Exclude<StepKind, "put_together">, op
   if (opts.agent) next = addToCrew(next, opts.agent);
   let step: PlanStep;
   if (kind === "work") {
-    const farmers = opts.agent || opts.piece ? [newFarmer(next, opts.agent, opts.piece ?? "{{task}}")] : [];
+    // A new step starts with one farmer slot, so picking who does it is a plain choice.
+    const farmers = [newFarmer(next, opts.agent, opts.piece ?? "{{task}}")];
     if (farmers[0] && opts.label) farmers[0].label = opts.label;
     step = { kind: "work", farmers };
   } else {
@@ -336,7 +337,7 @@ export function addStep(p: CrewPlan, kind: Exclude<StepKind, "put_together">, op
   }
   const at = Math.max(0, Math.min(opts.at ?? insertAt(next), insertAt(next)));
   next.steps.splice(at, 0, step);
-  return next;
+  return fitTurns(next);
 }
 
 /** Removes a step. Put it together is always the last step and stays. */
@@ -371,12 +372,12 @@ export function updateStep(p: CrewPlan, i: number, patch: Record<string, unknown
   return next;
 }
 
-export function addFarmer(p: CrewPlan, i: number, agent: string, piece = "{{task}}"): CrewPlan {
+export function addFarmer(p: CrewPlan, i: number, agent?: string, piece = "{{task}}"): CrewPlan {
   const s = p.steps[i];
   if (!s || s.kind !== "work") return p;
-  const next = addToCrew(clone(p), agent);
+  const next = agent ? addToCrew(clone(p), agent) : clone(p);
   (next.steps[i] as WorkStep).farmers.push(newFarmer(next, agent, piece));
-  return next;
+  return fitTurns(next);
 }
 
 export function removeFarmer(p: CrewPlan, i: number, fi: number): CrewPlan {
@@ -398,15 +399,40 @@ export function updateFarmer(p: CrewPlan, i: number, fi: number, patch: Partial<
   return next;
 }
 
+/**
+ * Worst-case farmer turns of a plan, counted from its steps (§7.5 step 6).
+ * Edits that add work raise the plan's turn limit to fit, so adding a check
+ * never silently makes a plan unstartable; they never lower it.
+ */
+export function worstTurns(p: CrewPlan): number {
+  let n = 0;
+  p.steps.forEach((s, i) => {
+    if (s.kind === "work") {
+      const loops = s.check ? 1 + Math.max(0, s.check.send_back_max) : 1;
+      n += (s.farmers.length + (s.check?.by.length ?? 0)) * loops;
+    } else if (s.kind === "talk_it_over") {
+      const prev = p.steps[i - 1];
+      n += s.rounds * (prev?.kind === "work" ? prev.farmers.length : 0);
+    } else n += 1;
+  });
+  return n;
+}
+
+function fitTurns(p: CrewPlan): CrewPlan {
+  const need = Math.min(30, worstTurns(p));
+  if (need <= p.limits.max_runs) return p;
+  return { ...p, limits: { ...p.limits, max_runs: need } };
+}
+
 /** Puts a check on a work step: `agent` reviews it, sends it back up to 2 times by default. */
-export function addCheck(p: CrewPlan, i: number, agent: string, angle = "quality and accuracy"): CrewPlan {
+export function addCheck(p: CrewPlan, i: number, agent?: string, angle = "quality and accuracy"): CrewPlan {
   const s = p.steps[i];
   if (!s || s.kind !== "work" || s.check) return p;
-  const next = addToCrew(clone(p), agent);
+  const next = agent ? addToCrew(clone(p), agent) : clone(p);
   const check: Check = { id: freshId(next, "check"), by: [], good_enough: clone(DEFAULT_GOOD_ENOUGH), send_back_max: 2, if_never: "pass_with_flag" };
   (next.steps[i] as WorkStep).check = check;
   check.by.push(newChecker(next, agent, angle));
-  return next;
+  return fitTurns(next);
 }
 
 export function removeCheck(p: CrewPlan, i: number): CrewPlan {
@@ -423,15 +449,15 @@ export function updateCheck(p: CrewPlan, i: number, patch: Partial<Pick<Check, "
   const next = clone(p);
   const ws = next.steps[i] as WorkStep;
   ws.check = { ...ws.check!, ...clone(patch) };
-  return next;
+  return fitTurns(next);
 }
 
-export function addChecker(p: CrewPlan, i: number, agent: string, angle = ""): CrewPlan {
+export function addChecker(p: CrewPlan, i: number, agent?: string, angle = ""): CrewPlan {
   const s = p.steps[i];
   if (!s || s.kind !== "work" || !s.check) return p;
-  const next = addToCrew(clone(p), agent);
+  const next = agent ? addToCrew(clone(p), agent) : clone(p);
   (next.steps[i] as WorkStep).check!.by.push(newChecker(next, agent, angle));
-  return next;
+  return fitTurns(next);
 }
 
 export function removeChecker(p: CrewPlan, i: number, ci: number): CrewPlan {
