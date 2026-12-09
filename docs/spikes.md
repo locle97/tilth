@@ -26,7 +26,7 @@ Raw evidence is written to `.spike-out/*.json` (git-ignored).
 | --- | --- | --- |
 | 1 | Can a headless run be held to a strict tool allowlist, with streamed events and token usage? | **Yes.** 6 of 6 scenarios pass. Excluded tools are not even offered to the model, and calls to them are not executed. |
 | 1 | Is a run with Bash on the allowlist refused before any process starts? | **Yes.** `ToolPolicyError`, zero spawns (unit test and contract scenario S1.4). |
-| 2 | Can a headless run on the user's login make a connector read call? | **Not yet answered.** Needs a logged-in machine with connectors; `pnpm spike:live` is ready. The local-MCP half is proven (S1.3). |
+| 2 | Can a headless run on the user's login make a connector read call? | **Partly answered.** The live run on Windows found no connected connector to call: claude.ai connectors did not show up in a headless run, and the plugin MCP servers it saw all needed sign-in. The local-MCP half is proven (S1.3). |
 | 3 | Can a hook block a tool call at argument level (Stall commit)? | **Yes, with two caveats** (a hook that crashes with exit 1, or times out, does *not* block). Decided: hook plus an after-the-fact check and a startup canary. |
 | 4 | Orthographic three.js grid with one clickable box at 60 fps? | **Yes.** Median 60 fps, minimum 55.8, on software rendering (SwiftShader); click registers. |
 
@@ -78,13 +78,36 @@ The user prompt goes over **stdin**, never argv (no length limit, not visible in
 - **How a subscription usage limit is reported.** It cannot be forced. The parser recognises `usage limit reached|<epoch>` and plain wording ("hit your limit") and maps them to `usage_limit` with a reset time when given; unknown wording falls back to `error`. If `pnpm spike:live` ever hits a limit, its output is the evidence to tighten this.
 - Real token counts for a web-search run (L3 in `spike:live`).
 
+## Live run on Windows (Dec 9, 2026)
+
+`pnpm check`, `pnpm spike:cli` (12 of 12), `pnpm spike:live` and `pnpm demo` were run on the owner's Windows machine (Node 24.21, Claude Code 2.1.339, logged in). The contract results match Linux exactly, including the hook quoting with `C:\Program Files\nodejs\node.exe`.
+
+| Step | Result |
+| --- | --- |
+| L1 no tools | ok, 3.0 s; 2 input / 64 output tokens, 926 cache write |
+| L2 asked to run a shell command, empty allowlist | ok, 4.6 s; no tool calls; the model said it has no shell; nothing created |
+| L3 web search | ok, 16.9 s, 3 turns, 2 WebSearch calls; 6 in / 731 out, 4,897 cache read, 4,131 cache write |
+| Demo (Wren, standard tier, WebSearch) | ok, 15.2 s; one search; sourced answer (Merriam-Webster); 4 in / 692 out, 1,953 cache read, 3,092 cache write; **0.85 buckets** |
+| Usage limit | not hit; wording still unconfirmed |
+
+**Most input tokens arrive as cache reads and writes, not `input_tokens`.** On real runs `input_tokens` is single digits. The §8.7 bucket formula must count cache tokens, or every estimate will be far too low. The demo already does; the M2 estimator must too (decide the weight for cache reads then).
+
+The demo's model noticed an instruction-like line inside search results and declined to follow it, which is the behaviour §10 assumes. That is a good sign but no substitute for the structural controls.
+
 ## Spike 2: connector read on the user's login
 
-**Status: open; script ready.** This container has no Claude login, so the live half could not be run here.
+**Status: partly answered.**
 
 What is already proven: a headless run reads through a connector exposed as an MCP server and only the allowed tool runs (S1.3).
 
-What `pnpm spike:live` will show, on your machine:
+What the live run on Windows showed:
+
+- With `--strict-mcp-config`: no servers, no connector tools (as expected).
+- Without it: 12 MCP servers, all from an installed plugin (`plugin:marketing:*`): ten `needs-auth`, two `failed`. **No claude.ai connectors appeared, and no connector tool was callable**, so L5 could not run.
+
+So either claude.ai connectors are not loaded into headless `claude -p` runs, or this account has none connected. To finish spike 2: connect one connector (for example Gmail or Google Calendar) in claude.ai or authenticate one of the plugin's servers, then run `pnpm spike:live --connector-tool <name>` with a read-only tool from L4's list. Until then, M4 should assume connectors may have to be configured for Tilth explicitly (passed with `--mcp-config`), which also lets Tilth keep `--strict-mcp-config`.
+
+What `pnpm spike:live` checks:
 
 - L4: which MCP servers and connector tools a headless run sees with `--strict-mcp-config` (expected: none) and without it (expected: your claude.ai connectors, named like `mcp__claude_ai_<Name>__<tool>`, plus servers from `~/.claude.json`).
 - L5, with `--connector-tool <name>` picked from L4's list: one read call through that connector, with token usage.
