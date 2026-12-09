@@ -62,4 +62,14 @@ Real runs report almost all input as cache reads and writes (M0 finding), so eve
 
 ## Live check on Windows
 
-_To be filled in from the live run on DESKTOP-AAVMUH9._
+Run on DESKTOP-AAVMUH9 with the real CLI on the owner's login, against a throwaway Brain. `pnpm check` passed there too.
+
+| Check | Result |
+| --- | --- |
+| Pip summarises the soil notes | Delivered in 5.9 s; loaded `soil.md`; 213 words citing the note; 2 fresh + 1,331 cache-write input, 420 output, 0.38 buckets |
+| `revise: make it three bullet points` | Delivered again in 4.7 s as `barn.1.md`, exactly three bullets; first version kept |
+| Accept | Filed in `Inbox/`, harvest line in `Daily/2026-12-09.md`, job `done` |
+| Wren with web search | 11.1 s, one WebSearch call, sourced paragraph; 3,057 cache read + 4,523 cache write, 0.79 buckets |
+| Hard kill during Tansy's plot run, then restart | The `claude` child exited within 3 s (no orphan); on restart attempt 1 was marked interrupted, attempt 2 succeeded, folder has exactly one `plot.md` and one `barn.md` |
+
+Two follow-ups from the run. Tokens spent by an interrupted attempt are lost, because the killed process never reports usage; the board undercounts that job slightly. And search loaded `Farm/rules.md` as a note, which is now excluded since the rules are already in every prompt.

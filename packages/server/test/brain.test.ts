@@ -130,6 +130,8 @@ describe("notes index", () => {
     expect(noteTitle("a/b.md", "no heading")).toBe("b");
     expect(isIndexable("Jobs/x/plot.md")).toBe(false);
     expect(isIndexable("Inbox/x.md")).toBe(true);
+    expect(isIndexable("Farm/rules.md")).toBe(false);
+    expect(isIndexable("Farm/about-me.md")).toBe(true);
     expect(isIndexable("x.txt")).toBe(false);
   });
 });

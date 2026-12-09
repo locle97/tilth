@@ -4,7 +4,8 @@
  *
  * What is indexed is the user's knowledge: their own notes and accepted
  * deliverables (filed in Inbox/). Working files are left out: Jobs/ (drafts,
- * boards) and Hands/ (farmhand files), plus dot-folders such as .obsidian.
+ * boards), Hands/ (farmhand files), Farm/rules.md (already in every prompt),
+ * plus dot-folders such as .obsidian.
  */
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -25,6 +26,8 @@ export function isIndexable(rel: string): boolean {
   const parts = rel.split("/");
   if (parts.some((p) => p.startsWith("."))) return false;
   if (EXCLUDED_TOP.has(parts[0]!)) return false;
+  // Farm rules already go into every system prompt; loading them as a note is noise.
+  if (rel === "Farm/rules.md") return false;
   return /\.md$/i.test(rel);
 }
 
