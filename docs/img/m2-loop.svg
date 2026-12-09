@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 430" role="img" aria-label="Maker plus Checkers. Tansy makes the piece. Juniper checks clarity and Fitch checks facts, each returning a JSON review with a score, a verdict and blocking issues. The Rain Gauge takes the lowest score, the strictest verdict and the sum of blocking issues. If the rule holds, the piece goes to the Barn. If not, a blue channel sends it back to the maker with the reviews, at most twice more. When passes run out, the policy decides: pass with a flag, halt, or ask the owner.">
+<defs><marker id="l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="lo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+<marker id="lb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f7fc1"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<rect x="30" y="150" width="150" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="105.0" y="180.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Maker</text>
+<text x="105.0" y="198.0" font-size="12" text-anchor="middle" fill="#5b5e66">Tansy writes</text>
+<rect x="260" y="70" width="180" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="350.0" y="100.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Clarity check</text>
+<text x="350.0" y="118.0" font-size="12" text-anchor="middle" fill="#5b5e66">Juniper · JSON review</text>
+<rect x="260" y="230" width="180" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="350.0" y="260.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Fact check</text>
+<text x="350.0" y="278.0" font-size="12" text-anchor="middle" fill="#5b5e66">Fitch · JSON review</text>
+<rect x="520" y="150" width="200" height="70" rx="6" fill="none" stroke="#ff4f00" stroke-width="2.2"/>
+<text x="620.0" y="180.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Rain Gauge</text>
+<text x="620.0" y="198.0" font-size="12" text-anchor="middle" fill="#5b5e66">min score ≥ 4 and no blocking?</text>
+<rect x="800" y="150" width="170" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="885.0" y="180.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Barn</text>
+<text x="885.0" y="198.0" font-size="12" text-anchor="middle" fill="#5b5e66">Foreman finalises</text>
+<path d="M180 175 L220 175 L220 105 L258 105" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#l)"/>
+<path d="M180 195 L220 195 L220 265 L258 265" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#l)"/>
+<path d="M440 105 L480 105 L480 175 L518 175" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#l)"/>
+<path d="M440 265 L480 265 L480 195 L518 195" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#l)"/>
+<path d="M720 185 L798 185" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#l)"/>
+<text x="760" y="176" font-size="12" text-anchor="middle" fill="currentColor">pass</text>
+<path d="M620 220 L620 350 L105 350 L105 222" fill="none" stroke="#2f7fc1" stroke-width="1.5" marker-end="url(#lb)"/>
+<text x="360" y="342" font-size="12" text-anchor="middle" fill="#2f7fc1">retry channel: the piece and both reviews go back (at most 2 more passes)</text>
+<text x="620" y="40" font-size="12" text-anchor="middle" fill="#5b5e66">Gauge reads review.score (lowest), review.verdict (strictest), review.blocking (sum)</text>
+<rect x="260" y="375" width="480" height="44" rx="6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="500.0" y="401.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Out of passes →  pass_with_flag  ·  halt  ·  ask_user</text>
+<text x="870" y="260" font-size="12" text-anchor="middle" fill="#5b5e66">bad JSON from a</text>
+<text x="870" y="276" font-size="12" text-anchor="middle" fill="#5b5e66">checker gets one</text>
+<text x="870" y="292" font-size="12" text-anchor="middle" fill="#5b5e66">fast-tier repair,</text>
+<text x="870" y="308" font-size="12" text-anchor="middle" fill="#5b5e66">then counts as unknown</text>
+</svg>

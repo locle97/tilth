@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 400" role="img" aria-label="Split and Merge runs in three waves. Wave 0 is the Seed Shed. In wave 1 the three plots, Facts by Wren, What we know by Tansy and Options by Pip, run at the same time, each taking a slot from the farm-wide limit of three agent runs. Wave 2 starts only when all of wave 1 has finished: the Barn merges the three pieces. A node&#x27;s wave is one more than the latest wave among its inputs.">
+<defs><marker id="w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="wo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+<marker id="wb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f7fc1"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<text x="500" y="28" font-size="14" text-anchor="middle" fill="currentColor" font-weight="600">Wave = 1 + the latest wave of its inputs. A wave starts when the one before it has finished.</text>
+<text x="130" y="62" font-size="12" text-anchor="middle" fill="#5b5e66">wave 0</text>
+<text x="490" y="62" font-size="12" text-anchor="middle" fill="#5b5e66">wave 1</text>
+<text x="850" y="62" font-size="12" text-anchor="middle" fill="#5b5e66">wave 2</text>
+<rect x="40" y="170" width="180" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="130.0" y="197.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Seed Shed</text>
+<text x="130.0" y="215.0" font-size="12" text-anchor="middle" fill="#5b5e66">searches the Brain</text>
+<rect x="300" y="90" width="200" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="400.0" y="117.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Facts</text>
+<text x="400.0" y="135.0" font-size="12" text-anchor="middle" fill="#5b5e66">Wren · web search</text>
+<path d="M220 202 L260 202 L260 122 L298 122" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#w)"/>
+<path d="M500 122 L700 122 L700 202 L758 202" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#w)"/>
+<rect x="300" y="170" width="200" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="400.0" y="197.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">What we know</text>
+<text x="400.0" y="215.0" font-size="12" text-anchor="middle" fill="#5b5e66">Tansy</text>
+<path d="M220 202 L260 202 L260 202 L298 202" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#w)"/>
+<path d="M500 202 L700 202 L700 202 L758 202" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#w)"/>
+<rect x="300" y="250" width="200" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="400.0" y="277.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Options</text>
+<text x="400.0" y="295.0" font-size="12" text-anchor="middle" fill="#5b5e66">Pip</text>
+<path d="M220 202 L260 202 L260 282 L298 282" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#w)"/>
+<path d="M500 282 L700 282 L700 202 L758 202" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#w)"/>
+<rect x="760" y="170" width="200" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="860.0" y="197.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Barn (merge)</text>
+<text x="860.0" y="215.0" font-size="12" text-anchor="middle" fill="#5b5e66">Foreman joins 3 pieces</text>
+<rect x="284" y="78" width="232" height="248" rx="10" fill="none" stroke="#ff4f00" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="560" y="330" width="300" height="56" rx="6" fill="none" stroke="#ff4f00" stroke-width="2.2"/>
+<text x="710.0" y="353.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Farm-wide limit: 3 agent runs at once</text>
+<text x="710.0" y="371.0" font-size="12" text-anchor="middle" fill="#5b5e66">default 3, at most 4 · seed and gauges need no slot</text>
+<path d="M516 300 L540 300 L540 358 L558 358" fill="none" stroke="#ff4f00" stroke-width="1.5" marker-end="url(#wo)"/>
+<text x="290" y="350" font-size="12" text-anchor="start" fill="#5b5e66">each plot holds a slot until its tokens</text>
+<text x="290" y="366" font-size="12" text-anchor="start" fill="#5b5e66">are booked; a fourth would wait</text>
+</svg>
