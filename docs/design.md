@@ -2,7 +2,7 @@
 
 Dec 9, 2026 · @Loc Le Phat
 
-Tilth is an original, farm-themed app where a crew of AI farmers works together on your goals, on your own Claude login: you brief the crew in plain steps and watch them work one field until it is ready to harvest. It takes about 22.5–28.5 weeks for one developer, across nine milestones (M0–M7 plus M3b). A ninth milestone, M8, is the planned v2 follow-on: a sandboxed Workshop that can change code in one imported repository.
+Tilth is an original, farm-themed app where a crew of AI farmers works together on your goals, on your own Claude login: you brief the crew in plain steps and watch them work one field until it is ready to harvest. It takes about 22.5–28.5 weeks for one developer, across nine milestones (M0–M7 plus M3b). A further milestone, M8, is the planned v2 follow-on: a sandboxed Workshop that can change code in one imported repository.
 
 ## Working name and assumptions
 
@@ -48,7 +48,7 @@ Three principles:
 
 **Non-goals for v1:**
 
-- **No code execution or file access for agents.** No Bash, no file tools. Farmhands get web search and connector tools only. (v2 lifts this for Workshop runs only, inside a sandbox, and still without Bash: see M8.)
+- **No code execution or file access for agents.** No Bash, no file tools. Farmers get web search and connector tools only. (v2 lifts this for Workshop runs only, inside a sandbox, and still without Bash: see M8.)
 - **No multi-user or cloud hosting.** One person, one machine.
 - **No general-purpose automation platform.** No webhooks, arbitrary HTTP nodes or custom code nodes. There are six step kinds. (v2 adds a seventh, Build code in the Workshop: see M8.)
 - **No real-time agent chat.** Agents talk at wave boundaries. Free-running conversation between processes is expensive and hard to bound.
@@ -70,7 +70,7 @@ Plan: 1 Research (Wren) → 2 Draft (Tansy), checked by Fitch for facts, sent ba
 3. Tansy drafts the newsletter from the brief and the style guide.
 4. Fitch checks every claim against Wren's sources and returns `{"score": 3, "verdict": "revise", "issues": [...]}`.
 5. The check's "good enough" rule is `review.score >= 4`. It fails, so the draft goes back to Tansy with the issues, and her row shrinks back a stage. The check allows 2 send-backs. The second review scores 4. Pass.
-6. The Foreman puts it together: the final text and the final text and a subject line.
+6. The Foreman puts it together: the final text and a subject line.
 7. "Ask me before sending" prepares the exact payload (recipient list, subject, body) and rings the bell. The user reads it, edits one sentence, and approves. Only then is the mail connector's send tool called, with exactly the approved payload.
 8. The deliverable, the brief and the review are filed in `Brain/Jobs/2026-12-14-weekly-newsletter/`.
 
@@ -82,7 +82,7 @@ Plan: 1 one step with three farmers working side by side → 2 Put it together, 
 
 1. Task: "Should we raise Pro from $29 to $39? Recommend, with risks."
 2. Three farmers work independently with different briefs: Bram (unit economics, from the metrics connector), Wren (competitor pricing, from the web), Sorrel (customer-reaction scenarios, from support tickets). `board` access is `inputs` for all three so they cannot see each other's work.
-3. The Barn receives three attempts. In `pick_or_blend` mode the Foreman states which attempt it prefers, why, and what it took from the others. The memo includes a short "where the attempts disagreed" section.
+3. The lead gets three attempts and picks the best (`pick_or_blend`): the Foreman states which attempt it prefers, why, and what it took from the others. The memo includes a short "where the attempts disagreed" section.
 4. The user types `revise: always give the break-even churn number`. Tilth proposes a standing rule for Bram; the user confirms (see 9.3).
 
 Because this is three parallel runs on the deep tier, the estimate dialog appears before start.
@@ -97,9 +97,9 @@ Because this is three parallel runs on the deep tier, the estimate dialog appear
 
 The untaken option's steps are marked `skipped` and their rows stay bare.
 
-### 3.4 Job D: inbox triage (Solo, as a daily chore)
+### 3.4 Job D: inbox triage (one farmer, as a daily scheduled job)
 
-One farmer (Hale) reads the last 24 hours of mail through read-only connector tools and writes `Brain/Daily/2026-12-09-inbox.md`: what needs a reply, suggested replies, what can wait. No "Ask me before sending", so nothing is sent. This is the "first five minutes" job and the first chore most users will schedule.
+One farmer (Hale) reads the last 24 hours of mail through read-only connector tools and writes `Brain/Daily/2026-12-09-inbox.md`: what needs a reply, suggested replies, what can wait. No "Ask me before sending", so nothing is sent. This is the "first five minutes" job and the first job most users will schedule.
 
 ## 4. Concepts and glossary
 
