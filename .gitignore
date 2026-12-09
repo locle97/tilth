@@ -4,3 +4,5 @@ coverage/
 *.tsbuildinfo
 .spike-out/
 .vite/
+test-results/
+playwright-report/

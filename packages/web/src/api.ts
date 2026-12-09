@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { BlueprintView, FarmhandView, Issue, JobDetail, JobSummary, LiveMessage, PlanSummary } from "@tilth/shared";
+import type { BlueprintView, DryRunResult, FarmhandView, Issue, JobDetail, JobSummary, Layout, LiveMessage, PlanSummary } from "@tilth/shared";
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -18,7 +18,11 @@ export const api = {
   job: (id: string) => call<JobDetail>("GET", `/api/jobs/${encodeURIComponent(id)}`),
   blueprints: () => call<BlueprintView[]>("GET", "/api/blueprints"),
   estimate: (blueprint: string, agent: string) => call<{ plan: PlanSummary | null; issues: Issue[] }>("POST", "/api/estimate", { blueprint, agent }),
-  createJob: (body: { task: string; agent?: string; blueprint?: string; budget?: number }) => call<{ id: string }>("POST", "/api/jobs", body),
+  estimateLayout: (layout: Layout) => call<{ plan: PlanSummary | null; issues: Issue[] }>("POST", "/api/estimate", { layout }),
+  dryRun: (layout: Layout, gauges: Record<string, number>) => call<DryRunResult>("POST", "/api/dry-run", { layout, gauges }),
+  saveBlueprint: (layout: Layout) => call<BlueprintView>("POST", "/api/blueprints", { layout }),
+  removeBlueprint: (id: string) => call<{ ok: true }>("DELETE", `/api/blueprints/${encodeURIComponent(id)}`),
+  createJob: (body: { task: string; agent?: string; blueprint?: string; layout?: Layout; budget?: number }) => call<{ id: string }>("POST", "/api/jobs", body),
   setBudget: (id: string, buckets: number) => call<{ ok: true }>("POST", `/api/jobs/${encodeURIComponent(id)}/budget`, { buckets }),
   finish: (id: string) => call<{ ok: true }>("POST", `/api/jobs/${encodeURIComponent(id)}/finish`),
   accept: (id: string) => call<{ path: string }>("POST", `/api/jobs/${encodeURIComponent(id)}/accept`),

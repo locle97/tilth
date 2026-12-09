@@ -6,6 +6,7 @@
  *   --port <n>      default 4747 (TILTH_PORT)
  *   --mock          no CLI, no tokens: canned pieces (TILTH_MOCK=1)
  *   --claude <cmd>  path to the Claude Code CLI
+ *   TILTH_MOCK_DELAY_MS  how long each mock run takes (default 2500; the e2e suite uses 50)
  */
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -50,7 +51,8 @@ const counts = await index.rebuild();
 index.watch();
 
 const command = values.claude ?? process.env.TILTH_CLAUDE;
-const runner: AgentRunner = mock ? createMockFarmRunner() : new ClaudeCodeRunner(command ? { command } : {});
+const mockDelay = Number(process.env.TILTH_MOCK_DELAY_MS);
+const runner: AgentRunner = mock ? createMockFarmRunner(Number.isFinite(mockDelay) && mockDelay >= 0 ? mockDelay : undefined) : new ClaudeCodeRunner(command ? { command } : {});
 const farm = new Farm({ store, brain, index, runner, log: (m) => console.log(`[farm] ${m}`) });
 const recovered = farm.recover();
 

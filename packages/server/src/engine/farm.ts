@@ -20,7 +20,10 @@
  */
 import {
   DEFAULT_MAX_TURNS,
-  ENGINE_NODE_TYPES,
+  MAX_NODES,
+  emptyLayout,
+  engineIssues,
+  layoutHash,
   SOLO_BLUEPRINT_ID,
   STARTER_BLUEPRINTS,
   checkAllowlist,
@@ -99,6 +102,11 @@ export interface FarmOptions {
   timeoutMs?: number;
   now?: () => Date;
   log?: (msg: string) => void;
+  /**
+   * Dry runs only: decides a Rain Gauge's outcome instead of its rule (true =
+   * satisfied, undefined = use the rule). The user picks these in "Walk the fields".
+   */
+  gaugeOverride?: (gaugeId: string, iteration: number) => boolean | undefined;
 }
 
 type Outcome =
@@ -166,7 +174,11 @@ interface AgentSpec {
 }
 
 export class Farm {
-  private readonly o: Required<Omit<FarmOptions, "log" | "timeoutMs">> & { log: (m: string) => void; timeoutMs: number | undefined };
+  private readonly o: Required<Omit<FarmOptions, "log" | "timeoutMs" | "gaugeOverride">> & {
+    log: (m: string) => void;
+    timeoutMs: number | undefined;
+    gaugeOverride: FarmOptions["gaugeOverride"];
+  };
   private readonly drives = new Map<string, Promise<void>>();
   private readonly activeRuns = new Map<string, Set<string>>();
   private readonly cancelled = new Set<string>();
@@ -181,12 +193,17 @@ export class Farm {
       log: () => {},
       ...opts,
       timeoutMs: opts.timeoutMs,
+      gaugeOverride: opts.gaugeOverride,
     };
     this.sem = new Semaphore(Math.max(1, Math.min(MAX_CONCURRENCY, this.o.concurrency)));
   }
 
   get store(): Store {
     return this.o.store;
+  }
+
+  get brain(): Brain {
+    return this.o.brain;
   }
 
   onLive(fn: (m: LiveMessage) => void): () => void {
@@ -204,10 +221,26 @@ export class Farm {
 
   // ---- Blueprints and estimates ----
 
-  /** Binds a starter Blueprint for a job: Solo's plot takes the chosen farmhand. */
-  private bind(blueprintId: string, agent?: string): Record<string, unknown> {
-    const raw = starterBlueprint(blueprintId);
-    if (!raw) throw new FarmError(404, `No Blueprint called "${blueprintId}".`);
+  private context(roster: RosterEntry[]) {
+    return { roster, observed: this.o.store.observedCosts() };
+  }
+
+  /** Saved Blueprints from `Brain/Blueprints/`, raw. A file that is not JSON is listed with its problem. */
+  private async savedRaw(): Promise<{ id: string; raw: unknown; error?: string }[]> {
+    const files = await this.o.brain.readBlueprints();
+    return files.map(({ id, text }) => {
+      try {
+        return { id, raw: JSON.parse(text) as unknown };
+      } catch (e) {
+        return { id, raw: null, error: `Blueprints/${id}.json is not valid JSON: ${(e as Error).message}` };
+      }
+    });
+  }
+
+  /** A starter or saved Blueprint by id, as raw JSON; Solo's plot takes the chosen farmhand. */
+  private async bind(blueprintId: string, agent?: string): Promise<Record<string, unknown>> {
+    const raw = starterBlueprint(blueprintId) ?? ((await this.savedRaw()).find((b) => b.id === blueprintId)?.raw as Record<string, unknown> | undefined) ?? null;
+    if (!raw || typeof raw !== "object") throw new FarmError(404, `No Blueprint called "${blueprintId}".`);
     if (blueprintId === SOLO_BLUEPRINT_ID && agent) {
       const plot = (raw.nodes as { id: string; config: Record<string, unknown> }[]).find((n) => n.id === "plot");
       if (plot) plot.config.agent = agent;
@@ -215,38 +248,91 @@ export class Farm {
     return raw;
   }
 
-  async blueprints(): Promise<BlueprintView[]> {
-    const roster = await this.roster();
-    const observed = this.o.store.observedCosts();
-    return STARTER_BLUEPRINTS.map((raw) => {
-      const r = compile(raw, { roster, observed });
-      const l = r.layout ?? (raw as Layout);
-      return { id: l.id, name: l.name, description: l.description ?? "", layout: l, plan: r.plan ? summarisePlan(r.plan) : null, issues: r.issues };
-    });
+  private view(raw: unknown, source: "starter" | "saved", roster: RosterEntry[], fileId?: string, error?: string): BlueprintView {
+    const r = compile(raw, this.context(roster));
+    const issues = [...r.issues, ...(r.layout ? engineIssues(r.layout) : [])];
+    if (error) issues.unshift({ rule: "V00", level: "error", message: error });
+    const rawName = (raw as { name?: unknown } | null)?.name;
+    const l = r.layout ?? { ...emptyLayout(fileId ?? "unknown", typeof rawName === "string" ? rawName : (fileId ?? "unknown")), nodes: [] };
+    return {
+      id: fileId ?? l.id,
+      name: l.name || fileId || l.id,
+      description: l.description ?? "",
+      source,
+      layout: l,
+      hash: r.layout ? layoutHash(r.layout) : null,
+      plan: r.plan ? summarisePlan(r.plan) : null,
+      issues,
+    };
   }
 
-  async estimate(blueprintId = SOLO_BLUEPRINT_ID, agent?: string): Promise<{ plan: PlanSummary | null; issues: Issue[] }> {
-    const r = compile(this.bind(blueprintId, agent), { roster: await this.roster(), observed: this.o.store.observedCosts() });
+  /** The six starters, then the owner's saved Blueprints (§11 M3: Blueprint library). */
+  async blueprints(): Promise<BlueprintView[]> {
+    const roster = await this.roster();
+    const starters = STARTER_BLUEPRINTS.map((raw) => this.view(raw, "starter", roster));
+    const saved = (await this.savedRaw()).map((b) => this.view(b.raw, "saved", roster, b.id, b.error));
+    return [...starters, ...saved];
+  }
+
+  /**
+   * The check the editor runs live, done again with the server's roster: the
+   * full validator plus "can the engine run every building yet". Start is
+   * allowed exactly when this says ok (§5.3).
+   */
+  async checkLayout(raw: unknown): Promise<{ ok: boolean; layout: Layout | null; plan: ExecutionPlan | null; issues: Issue[] }> {
+    const r = compile(raw, this.context(await this.roster()));
+    const issues = [...r.issues, ...(r.layout ? engineIssues(r.layout) : [])];
+    return { ok: r.ok && !issues.some((i) => i.level === "error"), layout: r.layout, plan: r.plan, issues };
+  }
+
+  async estimate(blueprintId = SOLO_BLUEPRINT_ID, agent?: string, layout?: unknown): Promise<{ plan: PlanSummary | null; issues: Issue[] }> {
+    const r = await this.checkLayout(layout ?? (await this.bind(blueprintId, agent)));
     return { plan: r.plan ? summarisePlan(r.plan) : null, issues: r.issues };
+  }
+
+  /**
+   * Saves a layout as a Blueprint in `Brain/Blueprints/<id>.json`. Saving the
+   * same id again replaces it (that is how an edited Blueprint is kept). The
+   * stored layout is the normalised one, so it reloads to the same hash.
+   * Starters stay as shipped: duplicate one to change it.
+   */
+  async saveBlueprint(raw: unknown): Promise<BlueprintView> {
+    const parsed = parseLayout(raw);
+    if (!parsed.ok) throw new FarmError(400, parsed.issues[0]?.message ?? "Not a layout.");
+    const l = parsed.layout;
+    if (!/^[a-z][a-z0-9_-]{0,63}$/.test(l.id)) throw new FarmError(400, "A Blueprint id must be a short lower-case slug.");
+    if (starterBlueprint(l.id)) throw new FarmError(409, `"${l.name || l.id}" is a starter Blueprint and stays as shipped. Duplicate it to make your own version.`);
+    if (!l.name.trim()) throw new FarmError(400, "Give the Blueprint a name.");
+    if (l.nodes.length > MAX_NODES) throw new FarmError(400, `A Blueprint holds at most ${MAX_NODES} buildings.`);
+    // Hard rule: an outbound action always asks first (V08), whatever the file said.
+    for (const n of l.nodes) if (n.type === "market_stall") n.config.gate = "user";
+    l.meta = { ...(l.meta ?? {}), saved_at: this.o.now().toISOString() };
+    await this.o.brain.writeBlueprint(l.id, `${JSON.stringify(l, null, 2)}\n`);
+    return this.view(l, "saved", await this.roster());
+  }
+
+  /** Takes a saved Blueprint out of the library; its file moves to `Blueprints/_removed/`. */
+  async removeBlueprint(id: string): Promise<void> {
+    if (starterBlueprint(id)) throw new FarmError(409, "Starter Blueprints cannot be removed.");
+    if (!(await this.savedRaw()).some((b) => b.id === id)) throw new FarmError(404, `No saved Blueprint called "${id}".`);
+    await this.o.brain.retireBlueprint(id, this.o.now().toISOString());
   }
 
   // ---- user actions ----
 
-  async createJob(task: string, agent?: string, opts: { blueprint?: string; budget?: number } = {}): Promise<string> {
+  async createJob(task: string, agent?: string, opts: { blueprint?: string; layout?: unknown; budget?: number } = {}): Promise<string> {
     const t = task.trim();
     if (!t) throw new FarmError(400, "Type a task first.");
     if (t.length > MAX_TASK_CHARS) throw new FarmError(400, `Tasks are limited to ${MAX_TASK_CHARS} characters.`);
     const hands = await this.farmhands();
     if (agent && !hands.some((h) => h.id === agent)) throw new FarmError(400, `No farmhand called "${agent}". Pick one of: ${hands.map((h) => h.id).join(", ")}.`);
-    const blueprintId = opts.blueprint ?? SOLO_BLUEPRINT_ID;
-    const raw = this.bind(blueprintId, agent);
-    const r = compile(raw, { roster: hands.map((h) => ({ id: h.id, tools: h.tools, preferredTier: h.preferredTier })), observed: this.o.store.observedCosts() });
+    const raw = opts.layout ?? (await this.bind(opts.blueprint ?? SOLO_BLUEPRINT_ID, agent));
+    const r = await this.checkLayout(raw);
     if (!r.ok || !r.plan || !r.layout) {
       const errs = r.issues.filter((i) => i.level === "error").map((i) => `${i.rule}: ${i.message}`);
       throw new FarmError(400, `This layout cannot run yet. ${errs.join(" ")}`);
     }
-    const unsupported = r.layout.nodes.filter((n) => !ENGINE_NODE_TYPES.includes(n.type));
-    if (unsupported.length) throw new FarmError(400, `${unsupported.map((n) => n.type).join(", ")} buildings arrive in M4; this layout cannot run yet.`);
+    const blueprintId = opts.layout ? r.layout.id : (opts.blueprint ?? SOLO_BLUEPRINT_ID);
     let budget = r.plan.budget;
     if (opts.budget !== undefined) {
       if (!Number.isFinite(opts.budget) || opts.budget <= 0) throw new FarmError(400, "The budget must be a positive number of buckets.");
@@ -399,7 +485,7 @@ export class Farm {
     const row = this.requireJob(jobId);
     let rawLayout = JSON.parse(row.layoutJson) as Record<string, unknown>;
     // M1 jobs stored a fixed layout; they run as Solo with their farmhand.
-    if (rawLayout.id === "bp_solo_m1") rawLayout = this.bind(SOLO_BLUEPRINT_ID, row.agent);
+    if (rawLayout.id === "bp_solo_m1") rawLayout = await this.bind(SOLO_BLUEPRINT_ID, row.agent);
     const parsed = parseLayout(rawLayout);
     if (!parsed.ok) throw new FarmError(400, `The job's layout is unreadable: ${parsed.issues[0]?.message}`);
     let plan = JSON.parse(row.planJson) as ExecutionPlan;
@@ -964,7 +1050,7 @@ export class Farm {
       "loop.iteration": it,
     };
     for (const [k, v] of Object.entries(input.artifact.meta)) if (["string", "number", "boolean"].includes(typeof v)) vars[`meta.${k}`] = v;
-    const holds = verdict !== "unknown" && ruleHolds(node.config.condition, vars);
+    const holds = this.o.gaugeOverride?.(node.id, it) ?? (verdict !== "unknown" && ruleHolds(node.config.condition, vars));
     const loop = ctx.plan.loops.find((l) => l.gauge === node.id);
     const askedBefore = runs.some((r) => r.nodeId === node.id && r.iteration === it && r.meta.askedUser === true);
     let outcome: "pass" | "retry" | "exhausted";

@@ -26,3 +26,21 @@ describe("grid maths", () => {
     expect(fitZoom(1280, 720)).toBeGreaterThan(fitZoom(640, 360));
   });
 });
+
+import { routeChannel, routeEdges, routePath } from "../src/build/routes.ts";
+import { starterBlueprint, parseLayout, type Layout } from "@tilth/shared";
+
+describe("auto-routed paths", () => {
+  it("elbows a path and keeps straight ones straight", () => {
+    expect(routePath([1, 6], [4, 6])).toEqual([[1, 6], [4, 6]]);
+    expect(routePath([1, 6], [5, 2])).toEqual([[1, 6], [3, 6], [3, 2], [5, 2]]);
+  });
+  it("runs a channel under its loop body", () => {
+    expect(routeChannel([10, 6], [4, 6], 9)).toEqual([[10, 6], [10, 9], [4, 9], [4, 6]]);
+    const mc = (parseLayout(starterBlueprint("bp_maker_checkers")) as { layout: Layout }).layout;
+    const ch = routeEdges(mc).find((e) => e.kind === "channel")!;
+    // The Fact check sits lowest in the loop body (row 8), so the channel runs along row 9.
+    expect(ch.points[1]![1]).toBe(9);
+    expect(ch.points.at(-1)).toEqual([4, 6]);
+  });
+});

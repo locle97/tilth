@@ -205,8 +205,10 @@ export interface CreateJobBody {
   task: string;
   /** Solo's farmhand. Other Blueprints name their own. */
   agent?: string;
-  /** A starter Blueprint id; default Solo. */
+  /** A starter or saved Blueprint id; default Solo. */
   blueprint?: string;
+  /** Or a layout straight from Build mode (`tilth.layout/1`). Wins over `blueprint`. */
+  layout?: unknown;
   /** Budget cap in buckets; default 1.5 × the high estimate (§8.7). */
   budget?: number;
 }
@@ -215,7 +217,11 @@ export interface BlueprintView {
   id: string;
   name: string;
   description: string;
+  /** Shipped with Tilth (read-only, duplicate to change) or saved by the owner in `Brain/Blueprints/`. */
+  source: "starter" | "saved";
   layout: Layout;
+  /** Layout hash (graph only, positions ignored); null when the file does not parse. */
+  hash: string | null;
   plan: PlanSummary | null;
   issues: Issue[];
 }
@@ -223,6 +229,45 @@ export interface BlueprintView {
 export interface EstimateBody {
   blueprint?: string;
   agent?: string;
+  /** A layout from Build mode, instead of a Blueprint id. */
+  layout?: unknown;
+}
+
+/** Dry run ("Walk the fields", §5.3): the layout on the mock runner, no tokens. */
+export interface DryRunBody {
+  layout: unknown;
+  /** Per Rain Gauge: the pass on which it is satisfied (1 = first pass), or 0 for never. Default 1. */
+  gauges?: Record<string, number>;
+}
+
+export interface DryRunStep {
+  /** Engine wave counter (passes of a loop repeat waves). */
+  step: number;
+  wave: number;
+  node: string;
+  label: string;
+  type: NodeType | null;
+  agent: string | null;
+  iteration: number;
+  status: NodeRunStatus;
+  /** e.g. "sent the work back", "passed", "would ask you" */
+  note: string | null;
+}
+
+export interface DryRunResult {
+  ok: boolean;
+  /** Validation problems when the layout cannot run; empty on success. */
+  issues: Issue[];
+  plan: PlanSummary | null;
+  steps: DryRunStep[];
+  /** Where each farmhand's note would be read. */
+  messages: { from: string; to: string; fromNode: string | null; writtenWave: number; deliveredTo: string | null; route: MessageView["route"] }[];
+  /** How the job would end: delivered, done_partial (with flags), failed. */
+  outcome: JobStatus;
+  outcomeNote: string;
+  /** Always 0: the dry run never calls a model. */
+  tokens: number;
+  elapsedMs: number;
 }
 
 export interface ReviseBody {

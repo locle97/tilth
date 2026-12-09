@@ -7,8 +7,9 @@ import { existsSync } from "node:fs";
 import Fastify, { type FastifyInstance } from "fastify";
 import websocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
-import { parseReviseCommand, type CreateJobBody, type EstimateBody, type LiveMessage, type ReviseBody } from "@tilth/shared";
+import { parseReviseCommand, type CreateJobBody, type DryRunBody, type EstimateBody, type LiveMessage, type ReviseBody } from "@tilth/shared";
 import type { NotesIndex } from "./brain/notes-index.ts";
+import { dryRun } from "./engine/dry-run.ts";
 import { FarmError, type Farm } from "./engine/farm.ts";
 
 export interface AppOptions {
@@ -55,10 +56,36 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   app.get("/api/blueprints", async () => farm.blueprints());
 
+  app.post<{ Body: { layout: unknown } }>(
+    "/api/blueprints",
+    { schema: { body: { type: "object", required: ["layout"], properties: { layout: { type: "object" } } } } },
+    async (req, reply) => reply.code(201).send(await farm.saveBlueprint(req.body.layout)),
+  );
+
+  app.delete<{ Params: { id: string } }>("/api/blueprints/:id", async (req) => {
+    await farm.removeBlueprint(req.params.id);
+    return { ok: true };
+  });
+
   app.post<{ Body: EstimateBody }>(
     "/api/estimate",
-    { schema: { body: { type: "object", properties: { blueprint: { type: "string" }, agent: { type: "string" } } } } },
-    async (req) => farm.estimate(req.body.blueprint, req.body.agent),
+    { schema: { body: { type: "object", properties: { blueprint: { type: "string" }, agent: { type: "string" }, layout: { type: "object" } } } } },
+    async (req) => farm.estimate(req.body.blueprint, req.body.agent, req.body.layout),
+  );
+
+  /** Walk the fields (§5.3): the layout on the mock runner in a throwaway farm. Never spends tokens. */
+  app.post<{ Body: DryRunBody }>(
+    "/api/dry-run",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["layout"],
+          properties: { layout: { type: "object" }, gauges: { type: "object", additionalProperties: { type: "integer", minimum: 0, maximum: 4 } } },
+        },
+      },
+    },
+    async (req) => dryRun(farm.brain, req.body),
   );
 
   app.get("/api/jobs", async () => store.listJobs());
@@ -76,13 +103,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         body: {
           type: "object",
           required: ["task"],
-          properties: { task: { type: "string" }, agent: { type: "string" }, blueprint: { type: "string" }, budget: { type: "number" } },
+          properties: { task: { type: "string" }, agent: { type: "string" }, blueprint: { type: "string" }, layout: { type: "object" }, budget: { type: "number" } },
         },
       },
     },
     async (req, reply) => {
-      const { task, agent, blueprint, budget } = req.body;
-      const id = await farm.createJob(task, agent, { ...(blueprint ? { blueprint } : {}), ...(budget !== undefined ? { budget } : {}) });
+      const { task, agent, blueprint, layout, budget } = req.body;
+      const id = await farm.createJob(task, agent, { ...(blueprint ? { blueprint } : {}), ...(layout ? { layout } : {}), ...(budget !== undefined ? { budget } : {}) });
       return reply.code(201).send({ id });
     },
   );

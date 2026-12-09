@@ -16,6 +16,9 @@ import { api, useStream } from "./api.ts";
 import { farmView, statusLine } from "./farm-state.ts";
 import { BoardPanel, EstimateDialog, EstimateLine, JobList, ResultPanel } from "./panels.tsx";
 import { FarmScene } from "./scene/FarmScene.tsx";
+import { PlanView } from "./scene/PlanView.tsx";
+import { BuildMode, type BuildStatus } from "./build/BuildMode.tsx";
+import { duplicateLayout, type Layout } from "@tilth/shared";
 
 /** One line per persisted event, for the board's activity list. */
 function describe(e: JobEvent): string | null {
@@ -74,6 +77,10 @@ export function App() {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"run" | "build">(() => (localStorage.getItem("tilth.mode") === "build" ? "build" : "run"));
+  const [planView, setPlanView] = useState(false);
+  const [build, setBuild] = useState<BuildStatus | null>(null);
+  const [toLoad, setToLoad] = useState<{ layout: Layout; token: number } | null>(null);
   const selectedRef = useRef<string | null>(null);
   const refetchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -117,6 +124,26 @@ export function App() {
   }, []);
 
   useEffect(() => refreshJob(selected), [selected, refreshJob]);
+
+  useEffect(() => {
+    localStorage.setItem("tilth.mode", mode);
+  }, [mode]);
+
+  const refreshBlueprints = useCallback(() => {
+    api
+      .blueprints()
+      .then(setBlueprints)
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  /** Run mode → Build mode with the chosen Blueprint: a starter is duplicated, a saved one edited in place. */
+  const editBlueprint = () => {
+    const b = blueprints.find((x) => x.id === blueprint);
+    if (!b) return;
+    const layout = b.source === "starter" ? duplicateLayout(b.layout, blueprints.map((x) => x.id)) : b.layout;
+    setToLoad({ layout, token: Date.now() });
+    setMode("build");
+  };
 
   useEffect(() => {
     let live = true;
@@ -167,26 +194,34 @@ export function App() {
     }
   };
 
-  const isSolo = blueprint === SOLO_BLUEPRINT_ID;
+  const isSolo = mode === "run" && blueprint === SOLO_BLUEPRINT_ID;
   const start = (budget?: number) =>
     act(async () => {
       setDialog(null);
-      const { id } = await api.createJob({ task, blueprint, ...(isSolo ? { agent } : {}), ...(budget ? { budget } : {}) });
+      const body =
+        mode === "build" && build
+          ? { task, layout: build.layout, ...(budget ? { budget } : {}) }
+          : { task, blueprint, ...(isSolo ? { agent } : {}), ...(budget ? { budget } : {}) };
+      const { id } = await api.createJob(body);
       setSelected(id);
       setPanel("result");
       setTask("");
+      // The job runs its own copy of the layout; watching it happens in Run mode (§5.3).
+      setMode("run");
     });
 
+  const activePlan = mode === "build" ? (build?.plan ?? null) : plan;
   const submit = () => {
     const rev = parseReviseCommand(task);
-    if (rev !== null && job && isReviewable(job.status)) {
+    if (mode === "run" && rev !== null && job && isReviewable(job.status)) {
       return act(async () => {
         await api.revise(job.id, rev);
         setTask("");
       });
     }
     // The full estimate dialog appears for big jobs (design §8.7); small ones start at once with the default cap.
-    if (plan?.needsDialog) {
+    if (mode === "build" && !build?.startable) return;
+    if (activePlan?.needsDialog) {
       setDialog("start");
       return;
     }
@@ -197,23 +232,52 @@ export function App() {
   const layout = job ? (job.layout ?? blueprints.find((b) => b.id === SOLO_BLUEPRINT_ID)?.layout ?? null) : (chosen?.layout ?? null);
   const view = farmView(job, layout);
   const hand = isSolo ? hands.find((h) => h.id === agent) : undefined;
-  const revising = parseReviseCommand(task) !== null && !!job && isReviewable(job.status);
+  const revising = mode === "run" && parseReviseCommand(task) !== null && !!job && isReviewable(job.status);
+  const startBlocked = mode === "build" && !build?.startable;
 
   return (
     <div className="app">
       <header className="taskbar">
         <strong className="brand">Tilth</strong>
+        <div className="modes" role="group" aria-label="Mode">
+          <button className={mode === "run" ? "sel" : ""} onClick={() => setMode("run")} aria-pressed={mode === "run"} data-testid="mode-run">
+            Run
+          </button>
+          <button className={mode === "build" ? "sel" : ""} onClick={() => setMode("build")} aria-pressed={mode === "build"} data-testid="mode-build">
+            Build
+          </button>
+        </div>
+        {mode === "run" && (<>
         <select value={blueprint} onChange={(e) => {
             setBlueprint(e.target.value);
             setCap(null);
           }} aria-label="Blueprint" data-testid="blueprint" title={chosen?.description}>
-          {blueprints.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
+          <optgroup label="Starter Blueprints">
+            {blueprints
+              .filter((b) => b.source !== "saved")
+              .map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+          </optgroup>
+          {blueprints.some((b) => b.source === "saved") && (
+            <optgroup label="Your Blueprints">
+              {blueprints
+                .filter((b) => b.source === "saved")
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+            </optgroup>
+          )}
         </select>
-        {isSolo && (
+        <button type="button" onClick={editBlueprint} title="Open this Blueprint in Build mode" data-testid="edit-blueprint">
+          Edit
+        </button>
+        </>)}
+        {mode === "run" && isSolo && (
           <select value={agent} onChange={(e) => setAgent(e.target.value)} aria-label="Farmhand" data-testid="agent">
             {hands.map((h) => (
               <option key={h.id} value={h.id}>
@@ -236,20 +300,37 @@ export function App() {
             aria-label="Task"
             data-testid="task"
           />
-          <button className="primary" type="submit" disabled={busy || !task.trim()} data-testid="start">
+          <button
+            className="primary"
+            type="submit"
+            disabled={busy || !task.trim() || startBlocked}
+            title={startBlocked ? `Fix the farm's problems first: ${build?.firstError ?? ""}` : undefined}
+            data-testid="start"
+          >
             {revising ? "Revise" : "Start"}
           </button>
         </form>
-        <button type="button" onClick={() => setSelected(null)} title="Show the chosen Blueprint" data-testid="new-job">
-          New job
-        </button>
+        {mode === "run" && (
+          <>
+            <button type="button" onClick={() => setSelected(null)} title="Show the chosen Blueprint" data-testid="new-job">
+              New job
+            </button>
+            <button type="button" onClick={() => setPlanView((v) => !v)} aria-pressed={planView} data-testid="run-plan-view">
+              {planView ? "Farm view" : "Plan view"}
+            </button>
+          </>
+        )}
         <span className={`dot ${connected ? "up" : "down"}`} title={connected ? "Connected" : "Reconnecting…"} />
       </header>
       <div className="estimate-line">
-        {chosen && <span className="muted">{chosen.description} </span>}
-        {plan ? <EstimateLine plan={plan} budget={cap} onEdit={() => setDialog("cap")} /> : <span className="muted">No estimate.</span>}
+        {mode === "run" && chosen && <span className="muted">{chosen.description} </span>}
+        {mode === "build" && build && startBlocked && <span className="bad-text">Start is off until the farm's problems are fixed. </span>}
+        {activePlan ? <EstimateLine plan={activePlan} budget={cap} onEdit={() => setDialog("cap")} /> : <span className="muted">No estimate yet.</span>}
       </div>
-      {hand && (
+      {mode === "build" ? (
+        <BuildMode roster={hands} blueprints={blueprints} load={toLoad} onStatus={setBuild} onBlueprintsChanged={refreshBlueprints} />
+      ) : (<>
+      {hand && mode === "run" && (
         <div className="handcard" data-testid="handcard">
           <strong>{hand.name}</strong> · {hand.role} · tools: {hand.tools.length ? hand.tools.join(", ") : "none"}
           {hand.rules.length > 0 && <span className="muted"> · {hand.rules.length} standing rule{hand.rules.length === 1 ? "" : "s"}</span>}
@@ -262,7 +343,11 @@ export function App() {
       )}
       <main className="main">
         <section className="farm">
-          <FarmScene view={view} water={job ? `${formatBuckets(job.usage.buckets)} buckets` : "full"} onOpen={setPanel} />
+          {planView ? (
+            <PlanView view={view} waves={job?.plan ? Object.fromEntries(Object.entries(job.plan.nodes).map(([k, v]) => [k, v.wave])) : chosen?.plan ? Object.fromEntries(Object.entries(chosen.plan.nodes).map(([k, v]) => [k, v.wave])) : undefined} />
+          ) : (
+            <FarmScene view={view} water={job ? `${formatBuckets(job.usage.buckets)} buckets` : "full"} onOpen={setPanel} />
+          )}
           <div className="statusline" data-testid="status">
             {statusLine(job)}
           </div>
@@ -311,11 +396,12 @@ export function App() {
           )}
         </aside>
       </main>
-      {dialog && plan && (
+      </>)}
+      {dialog && activePlan && (
         <EstimateDialog
-          name={chosen?.name ?? "the job"}
-          plan={plan}
-          initial={cap ?? plan.budget}
+          name={mode === "build" ? (build?.layout.name ?? "your farm") : (chosen?.name ?? "the job")}
+          plan={activePlan}
+          initial={cap ?? activePlan.budget}
           label={dialog === "start" ? "Start" : "Set cap"}
           onStart={(b) => {
             setCap(b);
