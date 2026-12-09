@@ -1,0 +1,27 @@
+{
+  "schema": "tilth.layout/1",
+  "id": "bp_split_merge",
+  "name": "Split & Merge",
+  "description": "Three farmhands each take one part of the job at the same time; the Foreman joins the parts into one piece.",
+  "meta": { "pattern": "Split & Merge", "author": "Tilth", "tags": ["starter", "parallel"] },
+  "limits": { "max_runs": 8, "max_buckets": 40, "max_wall_minutes": 30 },
+  "nodes": [
+    { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
+    { "id": "facts", "type": "plot", "pos": [4, 4], "label": "Facts",
+      "config": { "agent": "wren", "piece": "Part 1 of 3. Gather the facts and background the owner needs for this task, with sources: {{task}}" } },
+    { "id": "notes", "type": "plot", "pos": [4, 6], "label": "What we know",
+      "config": { "agent": "pip", "piece": "Part 2 of 3. Summarise what the owner's own notes already say that bears on this task, and what they leave open: {{task}}" } },
+    { "id": "options", "type": "plot", "pos": [4, 8], "label": "Options",
+      "config": { "agent": "tansy", "piece": "Part 3 of 3. Lay out the realistic options or approaches for this task, with the trade-offs of each, and a recommendation: {{task}}" } },
+    { "id": "barn", "type": "barn", "pos": [7, 6],
+      "config": { "mode": "merge", "min_inputs": 2, "piece": "Join the three parts into one piece for the owner: lead with the answer, keep the sources, and drop repetition." } }
+  ],
+  "edges": [
+    { "from": "seed.out", "to": "facts.in", "kind": "path" },
+    { "from": "seed.out", "to": "notes.in", "kind": "path" },
+    { "from": "seed.out", "to": "options.in", "kind": "path" },
+    { "from": "facts.out", "to": "barn.in", "kind": "path" },
+    { "from": "notes.out", "to": "barn.in", "kind": "path" },
+    { "from": "options.out", "to": "barn.in", "kind": "path" }
+  ]
+}

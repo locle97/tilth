@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 420" role="img" aria-label="The budget gate. Before each agent run the engine adds the buckets already spent, the high estimates of runs still in flight, and this run&#x27;s high estimate. If that fits under the job&#x27;s budget the run starts and keeps its slot and reservation until its tokens are booked. If not, the job pauses at the budget cap and the owner raises the cap, finishes with what exists, or cancels. Finish with what exists skips what has not run and lets the Barn work with what arrived, marking the result partial.">
+<defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="go" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+<marker id="gb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f7fc1"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<rect x="30" y="60" width="180" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="120.0" y="87.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Next agent run</text>
+<text x="120.0" y="105.0" font-size="12" text-anchor="middle" fill="#5b5e66">e.g. Draft (Tansy)</text>
+<rect x="270" y="50" width="300" height="84" rx="6" fill="none" stroke="#ff4f00" stroke-width="2.2"/>
+<text x="420.0" y="87.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">spent + in-flight highs + this high</text>
+<text x="420.0" y="105.0" font-size="12" text-anchor="middle" fill="#5b5e66">≤ budget ?</text>
+<rect x="640" y="60" width="320" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="800.0" y="87.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Run</text>
+<text x="800.0" y="105.0" font-size="12" text-anchor="middle" fill="#5b5e66">slot and reservation held until booked</text>
+<rect x="270" y="220" width="300" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="420.0" y="247.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Paused: budget cap</text>
+<text x="420.0" y="265.0" font-size="12" text-anchor="middle" fill="#5b5e66">nothing over the cap is started</text>
+<rect x="30" y="330" width="280" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="170.0" y="357.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Raise cap</text>
+<text x="170.0" y="375.0" font-size="12" text-anchor="middle" fill="#5b5e66">job resumes where it stopped</text>
+<rect x="350" y="330" width="280" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="490.0" y="357.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Finish with what exists</text>
+<text x="490.0" y="375.0" font-size="12" text-anchor="middle" fill="#5b5e66">skip the rest; Barn runs; partial</text>
+<rect x="670" y="330" width="290" height="64" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="815.0" y="357.0" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Cancel</text>
+<text x="815.0" y="375.0" font-size="12" text-anchor="middle" fill="#5b5e66">work so far stays in the folder</text>
+<path d="M210 92 L268 92" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#g)"/>
+<path d="M570 92 L638 92" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="604" y="84" font-size="12" text-anchor="middle" fill="currentColor">yes</text>
+<path d="M420 134 L420 218" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="432" y="180" font-size="12" text-anchor="start" fill="currentColor">no</text>
+<path d="M330 284 L330 305 L170 305 L170 328" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#g)"/>
+<path d="M420 284 L420 328" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#g)"/>
+<path d="M510 284 L510 305 L815 305 L815 328" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="800" y="200" font-size="12" text-anchor="middle" fill="#5b5e66">Default budget: 1.5 × the high estimate,</text>
+<text x="800" y="218" font-size="12" text-anchor="middle" fill="#5b5e66">at most 100. Big jobs (high &gt; 30) show the</text>
+<text x="800" y="236" font-size="12" text-anchor="middle" fill="#5b5e66">full estimate dialog before Start.</text>
+</svg>

@@ -63,3 +63,20 @@ describe("detectUsageLimit", () => {
     expect(p.result).toMatchObject({ status: "usage_limit", resetsAt: new Date(1765260000 * 1000).toISOString() });
   });
 });
+
+describe("usage of a run that never finishes", () => {
+  it("adds up the assistant messages' usage, counting each message once", () => {
+    const ev: RunEvent[] = [];
+    const p = new ClaudeStreamParser("r6", [], (e) => ev.push(e));
+    const msg = (id: string, out: number) =>
+      JSON.stringify({ type: "assistant", message: { id, content: [{ type: "text", text: "..." }], usage: { input_tokens: 3, output_tokens: out, cache_creation_input_tokens: 2000, cache_read_input_tokens: 500 } } });
+    p.line(msg("m1", 10));
+    p.line(msg("m1", 40)); // same message, a later block: last report wins
+    p.line(msg("m2", 25));
+    expect(p.result).toBeNull();
+    expect(p.usageSoFar).toEqual({ inputTokens: 6, outputTokens: 65, cacheWriteTokens: 4000, cacheReadTokens: 1000 });
+    const usage = ev.filter((e) => e.type === "run.usage");
+    expect(usage).toHaveLength(3);
+    expect(usage[2]).toMatchObject({ usage: { outputTokens: 65 } });
+  });
+});

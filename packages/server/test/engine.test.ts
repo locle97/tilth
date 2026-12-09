@@ -11,7 +11,7 @@ async function withNote(dir: string, rel: string, text: string) {
   writeFileSync(join(dir, "Brain", rel), text);
 }
 
-describe("Solo engine on the mock runner", () => {
+describe("Solo on the wave engine (M1 behaviour kept)", () => {
   it("runs Seed Shed → Plot → Barn and files everything in the job folder", async () => {
     const runner = new MockRunner({ script: [{ text: "# Soil notes\n\nCover crops help.", usage: { inputTokens: 5, outputTokens: 300, cacheReadTokens: 20_000, cacheWriteTokens: 4_000 } }] });
     const t = await makeFarm(runner, { now: fixedNow });
@@ -77,7 +77,7 @@ describe("Solo engine on the mock runner", () => {
     expect(await t.brain.read("Daily/2026-12-09.md")).toContain("[[Inbox/2026-12-09-write-a-haiku-about-soil]]");
     // The accepted piece becomes searchable knowledge.
     expect(t.index.search("haiku soil").map((h) => h.path)).toContain(filed);
-    await expect(t.farm.accept(id)).rejects.toThrow(/Only a delivered job/);
+    await expect(t.farm.accept(id)).rejects.toThrow(/Only a delivered or partial job/);
   });
 
   it("revise: re-runs the plot with the note and the last version, and replaces the deliverable", async () => {
@@ -89,7 +89,7 @@ describe("Solo engine on the mock runner", () => {
     await t.farm.settled(id);
     const job = (await t.farm.job(id))!;
     expect(job.status).toBe("delivered");
-    expect(job.deliverable?.path).toBe(`${job.folder}/barn.1.md`);
+    expect(job.deliverable?.path).toBe(`${job.folder}/barn.rev1.md`);
     expect(job.deliverable?.text).toContain("Short.");
     expect(job.revisionNotes).toEqual([expect.objectContaining({ n: 1, note: "make it shorter" })]);
     const second = runner.calls[1]!.userPrompt;

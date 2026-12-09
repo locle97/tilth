@@ -1,0 +1,34 @@
+{
+  "schema": "tilth.layout/1",
+  "id": "bp_maker_checkers",
+  "name": "Maker + Checkers",
+  "description": "One farmhand makes the piece, two inspectors check it from different angles, and it goes back for another pass until both are satisfied (at most twice more).",
+  "meta": { "pattern": "Maker + Checkers", "author": "Tilth", "tags": ["starter", "quality"] },
+  "limits": { "max_runs": 12, "max_buckets": 60, "max_wall_minutes": 30 },
+  "nodes": [
+    { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
+    { "id": "maker", "type": "plot", "pos": [4, 6], "label": "Maker",
+      "config": { "agent": "tansy", "piece": "{{task}}" } },
+    { "id": "clarity", "type": "inspector_hut", "pos": [7, 4], "label": "Clarity check",
+      "config": { "agent": "juniper", "angle": "clarity and tone",
+                  "rubric": ["Leads with the point", "Plain words, short paragraphs", "Consistent tone throughout"] } },
+    { "id": "facts", "type": "inspector_hut", "pos": [7, 8], "label": "Fact check",
+      "config": { "agent": "fitch", "angle": "factual accuracy",
+                  "rubric": ["Every claim is supported by the task, the notes or a cited source", "No invented numbers"] } },
+    { "id": "gauge", "type": "rain_gauge", "pos": [10, 6], "label": "Both satisfied?",
+      "config": { "condition": { "and": [ { ">=": [ { "var": "review.score" }, 4 ] }, { "==": [ { "var": "review.blocking" }, 0 ] } ] },
+                  "max_iterations": 2, "on_exhausted": "pass_with_flag" } },
+    { "id": "barn", "type": "barn", "pos": [13, 6],
+      "config": { "mode": "merge", "min_inputs": 1, "piece": "File the checked piece as written. If it carries a quality flag, add a short note at the top saying what the checkers still wanted changed." } }
+  ],
+  "edges": [
+    { "from": "seed.out", "to": "maker.in", "kind": "path" },
+    { "from": "maker.out", "to": "clarity.in", "kind": "path" },
+    { "from": "maker.out", "to": "facts.in", "kind": "path" },
+    { "from": "clarity.out", "to": "gauge.review", "kind": "path" },
+    { "from": "facts.out", "to": "gauge.review", "kind": "path" },
+    { "from": "clarity.through", "to": "gauge.in", "kind": "path" },
+    { "from": "gauge.pass", "to": "barn.in", "kind": "path" },
+    { "from": "gauge.retry", "to": "maker.in", "kind": "channel" }
+  ]
+}

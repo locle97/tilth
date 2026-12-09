@@ -9,6 +9,6 @@ export * from "./brain/notes-index.ts";
 export * from "./farm/farmhands.ts";
 export * from "./farm/prompt.ts";
 export * from "./farm/seed-shed.ts";
-export * from "./engine/solo.ts";
+export * from "./engine/farm.ts";
 export * from "./engine/board.ts";
 export * from "./app.ts";

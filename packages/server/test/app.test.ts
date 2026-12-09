@@ -12,11 +12,43 @@ async function setup(script: MockScript[] = [{ text: "# Hello\n\nWorld.", delayM
 }
 
 describe("HTTP API", () => {
+  it("lists the six starter Blueprints with their plans and estimates", async () => {
+    const { app } = await setup();
+    const bps = (await app.inject({ method: "GET", url: "/api/blueprints" })).json() as { id: string; plan: { worstCaseRuns: number; estimate: { low: number } } | null; issues: unknown[] }[];
+    expect(bps.map((b) => b.id)).toEqual(["bp_solo", "bp_split_merge", "bp_relay", "bp_maker_checkers", "bp_bake_off", "bp_huddle"]);
+    for (const b of bps) {
+      expect(b.issues).toEqual([]);
+      expect(b.plan!.estimate.low).toBeGreaterThan(0);
+    }
+    const est = (await app.inject({ method: "POST", url: "/api/estimate", payload: { blueprint: "bp_solo", agent: "wren" } })).json() as { plan: { estimate: { low: number } } };
+    // Wren searches the web, so Solo with Wren costs more than Solo with Tansy.
+    const tansy = (await app.inject({ method: "POST", url: "/api/estimate", payload: { blueprint: "bp_solo", agent: "tansy" } })).json() as { plan: { estimate: { low: number } } };
+    expect(est.plan.estimate.low).toBeGreaterThan(tansy.plan.estimate.low);
+    await app.close();
+  });
+
+  it("runs a Blueprint job, and raises the budget of a capped one", async () => {
+    const { app, farm } = await setup([{ text: "# Piece" }]);
+    const { id } = (await app.inject({ method: "POST", url: "/api/jobs", payload: { task: "Price eggs", blueprint: "bp_bake_off", budget: 0.01 } })).json() as { id: string };
+    await farm.settled(id);
+    let job = (await app.inject({ method: "GET", url: `/api/jobs/${id}` })).json() as JobDetail;
+    expect(job.pauseReason).toBe("budget_cap");
+    expect((await app.inject({ method: "POST", url: `/api/jobs/${id}/budget`, payload: { buckets: 40 } })).json()).toEqual({ ok: true });
+    await app.inject({ method: "POST", url: `/api/jobs/${id}/resume` });
+    await farm.settled(id);
+    job = (await app.inject({ method: "GET", url: `/api/jobs/${id}` })).json() as JobDetail;
+    expect(job.status).toBe("delivered");
+    expect(job.budget).toBe(40);
+    expect(job.plan?.waves).toHaveLength(3);
+    expect(job.layout?.id).toBe("bp_bake_off");
+    await app.close();
+  });
+
   it("lists farmhands without their prompts", async () => {
     const { app } = await setup();
     const res = await app.inject({ method: "GET", url: "/api/farmhands" });
     const hands = res.json() as Record<string, unknown>[];
-    expect(hands.map((h) => h.id).sort()).toEqual(["pip", "tansy", "wren"]);
+    expect(hands.map((h) => h.id).sort()).toEqual(["fitch", "foreman", "juniper", "pip", "tansy", "wren"]);
     expect(hands[0]).not.toHaveProperty("roleText");
     await app.close();
   });
@@ -51,7 +83,9 @@ describe("HTTP API", () => {
 
   it("validates input", async () => {
     const { app } = await setup();
-    expect((await app.inject({ method: "POST", url: "/api/jobs", payload: { task: "x" } })).statusCode).toBe(400);
+    expect((await app.inject({ method: "POST", url: "/api/jobs", payload: { agent: "tansy" } })).statusCode).toBe(400);
+    expect((await app.inject({ method: "POST", url: "/api/jobs", payload: { task: "x", blueprint: "bp_nope" } })).statusCode).toBe(404);
+    expect((await app.inject({ method: "POST", url: "/api/jobs", payload: { task: "x", budget: 500 } })).statusCode).toBe(400);
     expect((await app.inject({ method: "POST", url: "/api/jobs", payload: { task: "x", agent: "ghost" } })).statusCode).toBe(400);
     expect((await app.inject({ method: "GET", url: "/api/jobs/nope" })).statusCode).toBe(404);
     await app.close();

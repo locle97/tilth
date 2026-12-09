@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { formatBuckets, parseReviseCommand, type FarmhandView, type JobDetail, type JobEvent, type JobSummary, type LiveMessage } from "@tilth/shared";
+import {
+  SOLO_BLUEPRINT_ID,
+  formatBuckets,
+  isReviewable,
+  parseReviseCommand,
+  type BlueprintView,
+  type FarmhandView,
+  type JobDetail,
+  type JobEvent,
+  type JobSummary,
+  type LiveMessage,
+  type PlanSummary,
+} from "@tilth/shared";
 import { api, useStream } from "./api.ts";
 import { farmView, statusLine } from "./farm-state.ts";
-import { BoardPanel, JobList, ResultPanel } from "./panels.tsx";
+import { BoardPanel, EstimateDialog, EstimateLine, JobList, ResultPanel } from "./panels.tsx";
 import { FarmScene } from "./scene/FarmScene.tsx";
 
 /** One line per persisted event, for the board's activity list. */
@@ -24,6 +36,20 @@ function describe(e: JobEvent): string | null {
       return `${t} revision ${d.n}: ${d.note}`;
     case "job.accepted":
       return `${t} accepted → ${d.path}`;
+    case "wave.started":
+      return `${t} wave ${d.wave} started: ${(d.nodes as string[] | undefined)?.join(", ") ?? ""}`;
+    case "message.written":
+      return `${t} note ${d.from} → ${d.to}`;
+    case "message.dropped":
+      return `${t} ${d.dropped} extra note(s) dropped`;
+    case "loop.retry":
+      return `${t} ${d.gauge} sent the work back (pass ${Number(d.iteration) + 1})`;
+    case "loop.exhausted":
+      return `${t} ${d.gauge} ran out of passes`;
+    case "budget.cap_reached":
+      return `${t} paused at the budget cap`;
+    case "budget.raised":
+      return `${t} budget raised to ${d.budget}`;
     default:
       return null;
   }
@@ -32,6 +58,12 @@ function describe(e: JobEvent): string | null {
 export function App() {
   const [hands, setHands] = useState<FarmhandView[]>([]);
   const [agent, setAgent] = useState("pip");
+  const [blueprints, setBlueprints] = useState<BlueprintView[]>([]);
+  const [blueprint, setBlueprint] = useState(SOLO_BLUEPRINT_ID);
+  const [plan, setPlan] = useState<PlanSummary | null>(null);
+  /** "start": the estimate dialog before Start; "cap": just set the cap for the next job. */
+  const [dialog, setDialog] = useState<"start" | "cap" | null>(null);
+  const [cap, setCap] = useState<number | null>(null);
   const [task, setTask] = useState("");
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -72,6 +104,10 @@ export function App() {
       })
       .catch((e: Error) => setError(e.message));
     api
+      .blueprints()
+      .then(setBlueprints)
+      .catch((e: Error) => setError(e.message));
+    api
       .jobs()
       .then((js) => {
         setJobs(js);
@@ -81,6 +117,17 @@ export function App() {
   }, []);
 
   useEffect(() => refreshJob(selected), [selected, refreshJob]);
+
+  useEffect(() => {
+    let live = true;
+    api
+      .estimate(blueprint, agent)
+      .then((r) => live && setPlan(r.plan))
+      .catch(() => live && setPlan(null));
+    return () => {
+      live = false;
+    };
+  }, [blueprint, agent]);
 
   const onMessage = useCallback(
     (m: LiveMessage) => {
@@ -120,33 +167,61 @@ export function App() {
     }
   };
 
-  const submit = () =>
+  const isSolo = blueprint === SOLO_BLUEPRINT_ID;
+  const start = (budget?: number) =>
     act(async () => {
-      const rev = parseReviseCommand(task);
-      if (rev !== null && job?.status === "delivered") {
-        await api.revise(job.id, rev);
-      } else {
-        const { id } = await api.createJob(task, agent);
-        setSelected(id);
-        setPanel("result");
-      }
+      setDialog(null);
+      const { id } = await api.createJob({ task, blueprint, ...(isSolo ? { agent } : {}), ...(budget ? { budget } : {}) });
+      setSelected(id);
+      setPanel("result");
       setTask("");
     });
 
-  const view = farmView(job);
-  const hand = hands.find((h) => h.id === agent);
+  const submit = () => {
+    const rev = parseReviseCommand(task);
+    if (rev !== null && job && isReviewable(job.status)) {
+      return act(async () => {
+        await api.revise(job.id, rev);
+        setTask("");
+      });
+    }
+    // The full estimate dialog appears for big jobs (design §8.7); small ones start at once with the default cap.
+    if (plan?.needsDialog) {
+      setDialog("start");
+      return;
+    }
+    return start(cap ?? undefined);
+  };
+
+  const chosen = blueprints.find((b) => b.id === blueprint);
+  const layout = job ? (job.layout ?? blueprints.find((b) => b.id === SOLO_BLUEPRINT_ID)?.layout ?? null) : (chosen?.layout ?? null);
+  const view = farmView(job, layout);
+  const hand = isSolo ? hands.find((h) => h.id === agent) : undefined;
+  const revising = parseReviseCommand(task) !== null && !!job && isReviewable(job.status);
 
   return (
     <div className="app">
       <header className="taskbar">
         <strong className="brand">Tilth</strong>
-        <select value={agent} onChange={(e) => setAgent(e.target.value)} aria-label="Farmhand" data-testid="agent">
-          {hands.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.name}, {h.role}
+        <select value={blueprint} onChange={(e) => {
+            setBlueprint(e.target.value);
+            setCap(null);
+          }} aria-label="Blueprint" data-testid="blueprint" title={chosen?.description}>
+          {blueprints.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
             </option>
           ))}
         </select>
+        {isSolo && (
+          <select value={agent} onChange={(e) => setAgent(e.target.value)} aria-label="Farmhand" data-testid="agent">
+            {hands.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}, {h.role}
+              </option>
+            ))}
+          </select>
+        )}
         <form
           className="task-form"
           onSubmit={(e) => {
@@ -157,16 +232,23 @@ export function App() {
           <input
             value={task}
             onChange={(e) => setTask(e.target.value)}
-            placeholder={job?.status === "delivered" ? "A new task, or revise: what to change" : "What should the farm do? e.g. Summarise what I know about crop rotation"}
+            placeholder={job && isReviewable(job.status) ? "A new task, or revise: what to change" : "What should the farm do? e.g. Summarise what I know about crop rotation"}
             aria-label="Task"
             data-testid="task"
           />
           <button className="primary" type="submit" disabled={busy || !task.trim()} data-testid="start">
-            {parseReviseCommand(task) !== null && job?.status === "delivered" ? "Revise" : "Start"}
+            {revising ? "Revise" : "Start"}
           </button>
         </form>
+        <button type="button" onClick={() => setSelected(null)} title="Show the chosen Blueprint" data-testid="new-job">
+          New job
+        </button>
         <span className={`dot ${connected ? "up" : "down"}`} title={connected ? "Connected" : "Reconnecting…"} />
       </header>
+      <div className="estimate-line">
+        {chosen && <span className="muted">{chosen.description} </span>}
+        {plan ? <EstimateLine plan={plan} budget={cap} onEdit={() => setDialog("cap")} /> : <span className="muted">No estimate.</span>}
+      </div>
       {hand && (
         <div className="handcard" data-testid="handcard">
           <strong>{hand.name}</strong> · {hand.role} · tools: {hand.tools.length ? hand.tools.join(", ") : "none"}
@@ -211,6 +293,8 @@ export function App() {
                   onRevise={(note) => act(() => api.revise(job.id, note))}
                   onCancel={() => act(() => api.cancel(job.id))}
                   onResume={() => act(() => api.resume(job.id))}
+                  onRaise={(b) => act(() => api.setBudget(job.id, b))}
+                  onFinish={() => act(() => api.finish(job.id))}
                 />
               ) : (
                 <BoardPanel job={job} activity={activity[job.id] ?? []} />
@@ -218,12 +302,29 @@ export function App() {
             </>
           ) : (
             <div className="panel-body muted">
-              <p>Type a task above and press Start. Your farmhand gathers matching notes from your Brain, works the plot, and brings the piece to the barn.</p>
+              <p>
+                Pick a Blueprint, type a task above and press Start. The farm shows the chosen layout: the farmhands gather matching notes from your Brain, work their buildings wave by wave,
+                and bring the piece to the barn.
+              </p>
               <p>Results land in your Brain folder under Jobs/. Accept files them in Inbox/.</p>
             </div>
           )}
         </aside>
       </main>
+      {dialog && plan && (
+        <EstimateDialog
+          name={chosen?.name ?? "the job"}
+          plan={plan}
+          initial={cap ?? plan.budget}
+          label={dialog === "start" ? "Start" : "Set cap"}
+          onStart={(b) => {
+            setCap(b);
+            if (dialog === "start") void start(b);
+            else setDialog(null);
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </div>
   );
 }

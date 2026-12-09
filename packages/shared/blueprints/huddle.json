@@ -1,0 +1,31 @@
+{
+  "schema": "tilth.layout/1",
+  "id": "bp_huddle",
+  "name": "Huddle",
+  "description": "Three farmhands each draft a part, then sit at the Long Table: everyone reads everyone's work and revises their own once before the Foreman merges.",
+  "meta": { "pattern": "Huddle", "author": "Tilth", "tags": ["starter", "collaborative"] },
+  "limits": { "max_runs": 12, "max_buckets": 60, "max_wall_minutes": 30 },
+  "nodes": [
+    { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
+    { "id": "facts", "type": "plot", "pos": [4, 4], "label": "Facts",
+      "config": { "agent": "wren", "piece": "Your part: the facts and sources this task needs. Your teammates cover what the owner's notes say and the options. Task: {{task}}" } },
+    { "id": "notes", "type": "plot", "pos": [4, 6], "label": "What we know",
+      "config": { "agent": "pip", "piece": "Your part: what the owner's own notes say about this task. Your teammates cover outside facts and the options. Task: {{task}}" } },
+    { "id": "options", "type": "plot", "pos": [4, 8], "label": "Options",
+      "config": { "agent": "tansy", "piece": "Your part: the options and a recommendation. Your teammates cover outside facts and the owner's notes. Task: {{task}}" } },
+    { "id": "table", "type": "long_table", "pos": [7, 6], "label": "Long Table", "config": { "rounds": 1 } },
+    { "id": "barn", "type": "barn", "pos": [10, 6],
+      "config": { "mode": "merge", "min_inputs": 2, "piece": "Merge the three revised parts into one piece: lead with the recommendation, keep the sources, drop repetition." } }
+  ],
+  "edges": [
+    { "from": "seed.out", "to": "facts.in", "kind": "path" },
+    { "from": "seed.out", "to": "notes.in", "kind": "path" },
+    { "from": "seed.out", "to": "options.in", "kind": "path" },
+    { "from": "facts.out", "to": "table.in", "kind": "path" },
+    { "from": "notes.out", "to": "table.in", "kind": "path" },
+    { "from": "options.out", "to": "table.in", "kind": "path" },
+    { "from": "table.out_1", "to": "barn.in", "kind": "path" },
+    { "from": "table.out_2", "to": "barn.in", "kind": "path" },
+    { "from": "table.out_3", "to": "barn.in", "kind": "path" }
+  ]
+}

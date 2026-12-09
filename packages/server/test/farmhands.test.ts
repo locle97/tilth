@@ -3,12 +3,15 @@ import { STARTER_HANDS, parseFarmhand } from "../src/farm/farmhands.ts";
 import { assemblePrompt, fenceFor, fenced } from "../src/farm/prompt.ts";
 
 describe("farmhand files", () => {
-  it("ships three starter farmhands with distinct roles", () => {
+  it("ships six starter farmhands with distinct roles", () => {
     const hands = Object.entries(STARTER_HANDS).map(([f, t]) => parseFarmhand(t, f));
     expect(hands.map((h) => [h.id, h.role])).toEqual([
       ["wren", "Researcher"],
       ["tansy", "Writer"],
       ["pip", "Summariser"],
+      ["foreman", "Foreman"],
+      ["juniper", "Editor"],
+      ["fitch", "Fact-checker"],
     ]);
     for (const h of hands) {
       expect(h.warnings).toEqual([]);

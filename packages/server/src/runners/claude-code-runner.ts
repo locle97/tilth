@@ -7,7 +7,6 @@ import {
   assertAllowlistSafe,
   FORBIDDEN_TOOLS,
   SAFE_BUILTIN_TOOLS,
-  emptyUsage,
   type AgentRunner,
   type ModelTier,
   type RunEvent,
@@ -150,7 +149,8 @@ export class ClaudeCodeRunner implements AgentRunner {
 
       let result: RunResult;
       if (ended) {
-        result = { status: ended, text: parser.partialText, usage: parser.result?.usage ?? emptyUsage(), toolCalls: parser.toolCalls };
+        // A killed process prints no result line; keep what its messages reported.
+        result = { status: ended, text: parser.partialText, usage: parser.result?.usage ?? parser.usageSoFar, toolCalls: parser.toolCalls };
         if (ended === "timeout") result.errorDetail = `Timed out after ${req.timeoutMs} ms`;
       } else if (parser.result) {
         result = parser.result;
@@ -158,7 +158,7 @@ export class ClaudeCodeRunner implements AgentRunner {
         result = {
           status: "error",
           text: parser.partialText,
-          usage: emptyUsage(),
+          usage: parser.usageSoFar,
           toolCalls: parser.toolCalls,
           errorDetail: exit.error
             ? `Could not start ${this.opts.command ?? "claude"}: ${exit.error.message}`

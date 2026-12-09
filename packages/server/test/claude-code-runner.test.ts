@@ -64,6 +64,14 @@ describe("ClaudeCodeRunner", () => {
     expect(fc.kills).toContain("SIGTERM");
   });
 
+  it("a killed run still reports the tokens its messages used (M1 gap)", async () => {
+    const assistant = JSON.stringify({ type: "assistant", message: { id: "m1", content: [{ type: "text", text: "Working" }], usage: { input_tokens: 4, output_tokens: 30, cache_creation_input_tokens: 1500 } } });
+    const fc = fakeChild([assistant], { hang: true });
+    const res = await new ClaudeCodeRunner({ spawn: fc.spawn, killGraceMs: 10 }).run(req({ timeoutMs: 50 }), () => {});
+    expect(res.status).toBe("timeout");
+    expect(res.usage).toEqual({ inputTokens: 4, outputTokens: 30, cacheWriteTokens: 1500 });
+  });
+
   it("cancels", async () => {
     const fc = fakeChild([], { hang: true });
     const runner = new ClaudeCodeRunner({ spawn: fc.spawn, killGraceMs: 10 });
