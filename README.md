@@ -1,16 +1,16 @@
 # Tilth
 
-A farm-style app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. Design: [docs/design.md](docs/design.md). M0 overview with diagrams: [docs/m0-overview.md](docs/m0-overview.md). Spike findings: [docs/spikes.md](docs/spikes.md).
+A farm-style app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. Design: [docs/design.md](docs/design.md). Overviews with diagrams: [M0](docs/m0-overview.md), [M1](docs/m1-overview.md). Spike findings: [docs/spikes.md](docs/spikes.md).
 
-Status: **M0 (foundations and spikes)**.
+Status: **M1 (one farmhand, one plot)**: type a task, watch a farmhand do it, get a note in your Brain folder.
 
 ## Layout
 
 | Package | What |
 | --- | --- |
 | `packages/shared` | Types and rules used by both sides: the `AgentRunner` contract, the tool policy (hard rule 1) |
-| `packages/server` | Node server. For now: `MockRunner`, `ClaudeCodeRunner`, the demo script and the CLI spikes |
-| `packages/web` | Browser app (Vite, React, react-three-fiber). For now: the spike 4 farm grid |
+| `packages/server` | Node server: job board (SQLite), Brain service, farmhands and prompts, the M1 engine, HTTP + WebSocket API, runners, spikes |
+| `packages/web` | Browser app (Vite, React, react-three-fiber): task bar, farm scene, result and Notice Board panels |
 
 ## Getting started
 
@@ -20,8 +20,12 @@ Needs Node 22.12+ and pnpm 10 (`corepack enable`).
 pnpm install
 pnpm test          # all unit tests
 pnpm check         # lint + typecheck + tests
-pnpm --filter @tilth/web dev   # farm grid at http://127.0.0.1:4747
+pnpm start         # the app at http://127.0.0.1:4747 on your Claude login
+pnpm start:mock    # the same app with canned pieces: no CLI, no tokens
+pnpm dev           # API on 4748 + Vite with hot reload on 4747
 ```
+
+Options for `pnpm start` (append after `--` where your shell needs it): `--brain <dir>` (default `~/Tilth/Brain`, or `TILTH_BRAIN`), `--data <dir>` (default `~/.tilth`), `--port <n>`, `--mock`, `--claude <path to CLI>`.
 
 ### Talk to a real farmhand
 

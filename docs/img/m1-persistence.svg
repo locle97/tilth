@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 330" role="img" aria-label="Every state change is one SQLite transaction that updates the row and appends an event. Only after commit do listeners hear the event; the WebSocket pushes it to the browser, which reconnects with its last seq and gets the gap replayed. Live text goes straight to the socket and is not stored. Brain writes go to a temp file and are linked into place, never overwriting.">
+<defs><marker id="c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="20" y="50" width="150" height="70" rx="6"/>
+<rect x="215" y="40" width="230" height="90" rx="6" stroke="#ff4f00" stroke-width="2.4"/>
+<rect x="490" y="50" width="150" height="70" rx="6"/>
+<rect x="685" y="50" width="130" height="70" rx="6"/>
+<rect x="850" y="50" width="130" height="70" rx="6"/>
+<rect x="20" y="210" width="150" height="70" rx="6"/>
+<rect x="215" y="210" width="230" height="70" rx="6" stroke="#ff4f00" stroke-width="2.4"/>
+<rect x="490" y="210" width="150" height="70" rx="6"/>
+</g>
+<g stroke="currentColor" stroke-width="1.4" fill="none">
+<line x1="170" y1="85" x2="213" y2="85" marker-end="url(#c1)"/>
+<line x1="445" y1="85" x2="488" y2="85" marker-end="url(#c1)"/>
+<line x1="640" y1="85" x2="683" y2="85" marker-end="url(#c1)"/>
+<line x1="815" y1="85" x2="848" y2="85" marker-end="url(#c1)"/>
+<path d="M915 120 L915 160 L330 160 L330 132" stroke-dasharray="4 4" marker-end="url(#c1)"/>
+<path d="M95 120 L95 170 L750 170 L750 122" stroke-dasharray="2 3"/>
+<line x1="170" y1="245" x2="213" y2="245" marker-end="url(#c1)"/>
+<line x1="445" y1="245" x2="488" y2="245" marker-end="url(#c1)"/>
+</g>
+<g fill="currentColor" font-size="13" text-anchor="middle">
+<text x="95" y="80" font-weight="600">Engine</text><text x="95" y="98" font-size="12" opacity=".7">a state change</text>
+<text x="330" y="68" font-weight="600">One transaction</text><text x="330" y="88" font-size="12" opacity=".7">update the row</text><text x="330" y="106" font-size="12" opacity=".7">+ append an event (seq)</text>
+<text x="565" y="80" font-weight="600">Commit</text><text x="565" y="98" font-size="12" opacity=".7">then notify</text>
+<text x="750" y="80" font-weight="600">WebSocket</text><text x="750" y="98" font-size="12" opacity=".7">/api/stream</text>
+<text x="915" y="80" font-weight="600">Browser</text><text x="915" y="98" font-size="12" opacity=".7">drops seen seqs</text>
+<text x="95" y="240" font-weight="600">Artifact text</text><text x="95" y="258" font-size="12" opacity=".7">from a run</text>
+<text x="330" y="240" font-weight="600">Temp file, then link</text><text x="330" y="258" font-size="12" opacity=".7">fails if the name exists → -2</text>
+<text x="565" y="240" font-weight="600">Brain file</text><text x="565" y="258" font-size="12" opacity=".7">never half-written</text>
+</g>
+<g fill="currentColor" font-size="11.5" opacity=".8">
+<text x="20" y="24">Job board: SQLite through node:sqlite (no native build on Windows). Tables per §8.3, plus revisions and the notes index.</text>
+<text x="600" y="155" text-anchor="middle">reconnect with ?since=&lt;last seq&gt;: the gap is replayed</text>
+<text x="460" y="186">live text: straight to the socket, not stored</text>
+<text x="660" y="230">Writes only in Jobs/, Inbox/, Daily/.</text>
+<text x="660" y="250">No "..", no links out of the Brain.</text>
+<text x="660" y="270">Only _board.md (engine-owned) is replaced.</text>
+</g>
+</svg>

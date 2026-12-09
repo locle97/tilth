@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 300" role="img" aria-label="Restart recovery. The seed finishes, plot attempt 1 is running when the server is killed. On restart, the interrupted run is marked failed, the finished seed is skipped, and plot attempt 2 runs. A plot.md written just before the crash, which no record claims, is replaced rather than duplicated, so the job ends with one deliverable.">
+<defs><marker id="d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<line x1="20" y1="150" x2="975" y2="150" stroke="currentColor" stroke-width="1.4" marker-end="url(#d1)"/>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="30" y="60" width="130" height="60" rx="6"/>
+<rect x="190" y="60" width="160" height="60" rx="6"/>
+<rect x="490" y="60" width="150" height="60" rx="6" stroke="#ff4f00" stroke-width="2.4"/>
+<rect x="670" y="60" width="140" height="60" rx="6"/>
+<rect x="840" y="60" width="140" height="60" rx="6"/>
+<rect x="490" y="190" width="320" height="80" rx="6" stroke-dasharray="5 4"/>
+</g>
+<line x1="420" y1="40" x2="420" y2="170" stroke="#ff4f00" stroke-width="2.4"/>
+<g fill="currentColor" font-size="13" text-anchor="middle">
+<text x="95" y="88" font-weight="600">seed</text><text x="95" y="106" font-size="12" opacity=".7">succeeded</text>
+<text x="270" y="88" font-weight="600">plot, attempt 1</text><text x="270" y="106" font-size="12" opacity=".7">running…</text>
+<text x="420" y="30" fill="#ff4f00" font-weight="600">server killed</text>
+<text x="565" y="88" font-weight="600">recover()</text><text x="565" y="106" font-size="12" opacity=".7">attempt 1 → failed</text>
+<text x="740" y="88" font-weight="600">plot, attempt 2</text><text x="740" y="106" font-size="12" opacity=".7">seed is skipped</text>
+<text x="910" y="88" font-weight="600">barn</text><text x="910" y="106" font-size="12" opacity=".7">one deliverable</text>
+<text x="650" y="218" font-weight="600">If plot.md hit the disk before the crash</text>
+<text x="650" y="238" font-size="12" opacity=".75">no artifact record claims it, so it is an orphan</text>
+<text x="650" y="256" font-size="12" opacity=".75">of the interrupted run: replaced, never plot-2.md</text>
+</g>
+<g fill="currentColor" font-size="11.5" opacity=".8">
+<text x="20" y="290">Finished nodes are never re-run. A crash or timeout retries once after 5 s; a usage limit pauses (Resume); at most 4 attempts per node.</text>
+</g>
+</svg>
