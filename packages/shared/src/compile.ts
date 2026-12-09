@@ -36,6 +36,7 @@ import {
 } from "./estimate.ts";
 import { FORBIDDEN_TOOLS } from "./tool-policy.ts";
 import type { ModelTier } from "./runner.ts";
+import type { PlanSummary } from "./jobs.ts";
 
 export interface RosterEntry {
   id: string;
@@ -711,4 +712,21 @@ function dominators(order: string[], seed: string, ins: Map<string, PlanInput[]>
     dom.set(id, inter);
   }
   return dom;
+}
+
+/** The part of a plan the browser shows. */
+export function summarisePlan(p: ExecutionPlan): PlanSummary {
+  return {
+    layoutHash: p.layoutHash,
+    waves: p.waves,
+    loops: p.loops,
+    worstCaseRuns: p.worstCaseRuns,
+    estimate: p.estimate,
+    solo: p.solo,
+    budget: p.budget,
+    needsDialog: p.needsDialog,
+    nodes: Object.fromEntries(
+      Object.values(p.nodes).map((n) => [n.id, { type: n.type, agent: n.agent, wave: n.wave, runs: n.runs, worstRuns: n.worstRuns, passThrough: n.passThrough, estimate: n.estimate }]),
+    ),
+  };
 }

@@ -11,7 +11,7 @@ async function withNote(dir: string, rel: string, text: string) {
   writeFileSync(join(dir, "Brain", rel), text);
 }
 
-describe("Solo engine on the mock runner", () => {
+describe("Solo on the wave engine (M1 behaviour kept)", () => {
   it("runs Seed Shed → Plot → Barn and files everything in the job folder", async () => {
     const runner = new MockRunner({ script: [{ text: "# Soil notes\n\nCover crops help.", usage: { inputTokens: 5, outputTokens: 300, cacheReadTokens: 20_000, cacheWriteTokens: 4_000 } }] });
     const t = await makeFarm(runner, { now: fixedNow });
@@ -89,7 +89,7 @@ describe("Solo engine on the mock runner", () => {
     await t.farm.settled(id);
     const job = (await t.farm.job(id))!;
     expect(job.status).toBe("delivered");
-    expect(job.deliverable?.path).toBe(`${job.folder}/barn.1.md`);
+    expect(job.deliverable?.path).toBe(`${job.folder}/barn.rev1.md`);
     expect(job.deliverable?.text).toContain("Short.");
     expect(job.revisionNotes).toEqual([expect.objectContaining({ n: 1, note: "make it shorter" })]);
     const second = runner.calls[1]!.userPrompt;

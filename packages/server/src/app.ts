@@ -7,9 +7,9 @@ import { existsSync } from "node:fs";
 import Fastify, { type FastifyInstance } from "fastify";
 import websocket from "@fastify/websocket";
 import fastifyStatic from "@fastify/static";
-import { parseReviseCommand, type CreateJobBody, type LiveMessage, type ReviseBody } from "@tilth/shared";
+import { parseReviseCommand, type CreateJobBody, type EstimateBody, type LiveMessage, type ReviseBody } from "@tilth/shared";
 import type { NotesIndex } from "./brain/notes-index.ts";
-import { FarmError, type Farm } from "./engine/solo.ts";
+import { FarmError, type Farm } from "./engine/farm.ts";
 
 export interface AppOptions {
   farm: Farm;
@@ -53,6 +53,14 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
     return hands.map(({ roleText: _r, ...h }) => h);
   });
 
+  app.get("/api/blueprints", async () => farm.blueprints());
+
+  app.post<{ Body: EstimateBody }>(
+    "/api/estimate",
+    { schema: { body: { type: "object", properties: { blueprint: { type: "string" }, agent: { type: "string" } } } } },
+    async (req) => farm.estimate(req.body.blueprint, req.body.agent),
+  );
+
   app.get("/api/jobs", async () => store.listJobs());
 
   app.get<{ Params: { id: string } }>("/api/jobs/:id", async (req) => {
@@ -63,12 +71,35 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   app.post<{ Body: CreateJobBody }>(
     "/api/jobs",
-    { schema: { body: { type: "object", required: ["task", "agent"], properties: { task: { type: "string" }, agent: { type: "string" } } } } },
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["task"],
+          properties: { task: { type: "string" }, agent: { type: "string" }, blueprint: { type: "string" }, budget: { type: "number" } },
+        },
+      },
+    },
     async (req, reply) => {
-      const id = await farm.createJob(req.body.task, req.body.agent);
+      const { task, agent, blueprint, budget } = req.body;
+      const id = await farm.createJob(task, agent, { ...(blueprint ? { blueprint } : {}), ...(budget !== undefined ? { budget } : {}) });
       return reply.code(201).send({ id });
     },
   );
+
+  app.post<{ Params: { id: string }; Body: { buckets: number } }>(
+    "/api/jobs/:id/budget",
+    { schema: { body: { type: "object", required: ["buckets"], properties: { buckets: { type: "number" } } } } },
+    async (req) => {
+      await farm.setBudget(req.params.id, req.body.buckets);
+      return { ok: true };
+    },
+  );
+
+  app.post<{ Params: { id: string } }>("/api/jobs/:id/finish", async (req) => {
+    await farm.finishEarly(req.params.id);
+    return { ok: true };
+  });
 
   app.post<{ Params: { id: string } }>("/api/jobs/:id/accept", async (req) => ({ path: await farm.accept(req.params.id) }));
 

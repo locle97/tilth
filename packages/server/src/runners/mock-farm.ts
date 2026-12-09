@@ -27,6 +27,16 @@ export function mockFarmResponder(delayMs = 2500) {
       "- What is still open.",
     ];
     if (revision) lines.push("", `## Revised (${revision[1]})`, "", `Changed as asked: ${revision[2]!.trim()}`);
+    if (/Long Table/.test(req.systemPrompt)) lines.push("", "*(Revised after reading the teammates' pieces on the board.)*");
+    if (/judging a bake-off/.test(req.systemPrompt)) lines.splice(2, 0, "## Verdict", "", "Attempt A wins: it answers the question directly and cites its sources. (Mock verdict.)", "");
+    const review = /review contract/.test(req.systemPrompt);
+    if (review) {
+      return {
+        delayMs: Math.round(delayMs / 2),
+        text: `${who} reviewed the piece. (Mock review.)\n\n- Reads clearly.\n\n{"score": 4, "verdict": "pass", "blocking": 0, "issues": []}`,
+        usage: { inputTokens: 4, outputTokens: 120, cacheReadTokens: 0, cacheWriteTokens: 3_000 },
+      };
+    }
     return {
       delayMs,
       text: lines.join("\n"),

@@ -21,6 +21,8 @@ export class ClaudeStreamParser {
   private readonly order: string[] = [];
   private texts: string[] = [];
   private final: RunResult | null = null;
+  /** Usage per API message id, as the assistant lines report it (last report wins). */
+  private readonly perMessage = new Map<string, TokenUsage>();
   /** Lines that were not JSON; kept for error reports. */
   readonly junk: string[] = [];
   model: string | undefined;
@@ -71,15 +73,35 @@ export class ClaudeStreamParser {
     return this.texts.join("\n\n");
   }
 
+  /**
+   * Tokens reported so far by the assistant messages. The final `result` line
+   * is the authority, but a run that is killed (timeout, cancel, server stop)
+   * never prints one; this is what it spent up to then.
+   */
+  get usageSoFar(): TokenUsage {
+    const total: TokenUsage = { inputTokens: 0, outputTokens: 0 };
+    for (const u of this.perMessage.values()) {
+      total.inputTokens += u.inputTokens;
+      total.outputTokens += u.outputTokens;
+      if (u.cacheReadTokens) total.cacheReadTokens = (total.cacheReadTokens ?? 0) + u.cacheReadTokens;
+      if (u.cacheWriteTokens) total.cacheWriteTokens = (total.cacheWriteTokens ?? 0) + u.cacheWriteTokens;
+    }
+    return total;
+  }
+
   private onInit(msg: Record<string, unknown>): void {
     this.model = typeof msg.model === "string" ? msg.model : undefined;
     this.offeredTools = Array.isArray(msg.tools) ? (msg.tools as unknown[]).map(String) : [];
   }
 
   private onAssistant(msg: Record<string, unknown>): void {
-    const message = msg.message as { content?: unknown[] } | undefined;
+    const message = msg.message as { content?: unknown[]; id?: unknown; usage?: unknown } | undefined;
     // Sub-agent traffic is never expected (Task/Agent are forbidden) but is ignored if present.
     if (msg.parent_tool_use_id) return;
+    if (message?.usage && typeof message.id === "string") {
+      this.perMessage.set(message.id, readUsage(message.usage));
+      this.emit({ type: "run.usage", runId: this.runId, usage: this.usageSoFar });
+    }
     for (const block of message?.content ?? []) {
       const b = block as Record<string, unknown>;
       if (b.type === "text" && typeof b.text === "string" && b.text) {

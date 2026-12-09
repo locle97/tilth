@@ -17,7 +17,7 @@ import { buildApp } from "./app.ts";
 import { Brain } from "./brain/brain.ts";
 import { NotesIndex } from "./brain/notes-index.ts";
 import { Store } from "./db/store.ts";
-import { Farm } from "./engine/solo.ts";
+import { Farm } from "./engine/farm.ts";
 import { seedStarterFarm } from "./farm/farmhands.ts";
 import { ClaudeCodeRunner } from "./runners/claude-code-runner.ts";
 import { createMockFarmRunner } from "./runners/mock-farm.ts";

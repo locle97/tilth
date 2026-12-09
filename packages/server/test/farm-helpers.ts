@@ -6,7 +6,7 @@ import type { AgentRunner } from "@tilth/shared";
 import { Brain } from "../src/brain/brain.ts";
 import { NotesIndex } from "../src/brain/notes-index.ts";
 import { Store } from "../src/db/store.ts";
-import { Farm } from "../src/engine/solo.ts";
+import { Farm } from "../src/engine/farm.ts";
 import { seedStarterFarm } from "../src/farm/farmhands.ts";
 
 const dirs: string[] = [];
@@ -32,7 +32,7 @@ export interface TestFarm {
 }
 
 /** A farm on a temp Brain and database. Pass `dir` to reopen an existing one (restart). */
-export async function makeFarm(runner: AgentRunner, opts: { dir?: string; now?: () => Date } = {}): Promise<TestFarm> {
+export async function makeFarm(runner: AgentRunner, opts: { dir?: string; now?: () => Date; concurrency?: number } = {}): Promise<TestFarm> {
   const dir = opts.dir ?? tempDir();
   const brain = new Brain(join(dir, "Brain"));
   await brain.ensureLayout();
@@ -40,7 +40,7 @@ export async function makeFarm(runner: AgentRunner, opts: { dir?: string; now?: 
   const store = new Store(join(dir, "tilth.db"));
   const index = new NotesIndex(store.db, brain.root);
   await index.rebuild();
-  const farm = new Farm({ store, brain, index, runner, retryDelayMs: 0, ...(opts.now ? { now: opts.now } : {}) });
+  const farm = new Farm({ store, brain, index, runner, retryDelayMs: 0, ...(opts.now ? { now: opts.now } : {}), ...(opts.concurrency ? { concurrency: opts.concurrency } : {}) });
   cleanups.push(async () => {
     // A "crashed" farm has drives that never settle; do not wait on them for long.
     await Promise.race([farm.idle().catch(() => {}), new Promise((r) => setTimeout(r, 200))]);
