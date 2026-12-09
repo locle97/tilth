@@ -56,10 +56,15 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   app.get("/api/blueprints", async () => farm.blueprints());
 
-  app.post<{ Body: { layout: unknown } }>(
+  /** Save a plan (or, for older clients, a layout) to the library of saved plans. */
+  app.post<{ Body: { layout?: unknown; plan?: unknown } }>(
     "/api/blueprints",
-    { schema: { body: { type: "object", required: ["layout"], properties: { layout: { type: "object" } } } } },
-    async (req, reply) => reply.code(201).send(await farm.saveBlueprint(req.body.layout)),
+    { schema: { body: { type: "object", properties: { layout: { type: "object" }, plan: { type: "object" } } } } },
+    async (req, reply) => {
+      if (req.body.plan !== undefined) return reply.code(201).send(await farm.savePlan(req.body.plan));
+      if (req.body.layout === undefined) throw new FarmError(400, "Send a plan to save.");
+      return reply.code(201).send(await farm.saveBlueprint(req.body.layout));
+    },
   );
 
   app.delete<{ Params: { id: string } }>("/api/blueprints/:id", async (req) => {
@@ -69,23 +74,32 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
 
   app.post<{ Body: EstimateBody }>(
     "/api/estimate",
-    { schema: { body: { type: "object", properties: { blueprint: { type: "string" }, agent: { type: "string" }, layout: { type: "object" } } } } },
-    async (req) => farm.estimate(req.body.blueprint, req.body.agent, req.body.layout),
+    { schema: { body: { type: "object", properties: { blueprint: { type: "string" }, agent: { type: "string" }, layout: { type: "object" }, plan: { type: "object" } } } } },
+    async (req) => farm.estimate(req.body.blueprint, req.body.agent, req.body.layout, req.body.plan),
   );
 
-  /** Walk the fields (§5.3): the layout on the mock runner in a throwaway farm. Never spends tokens. */
+  /** Practice run (§5.2): the plan on the mock runner in a throwaway farm. Never spends tokens. */
   app.post<{ Body: DryRunBody }>(
     "/api/dry-run",
     {
       schema: {
         body: {
           type: "object",
-          required: ["layout"],
-          properties: { layout: { type: "object" }, gauges: { type: "object", additionalProperties: { type: "integer", minimum: 0, maximum: 4 } } },
+          properties: { layout: { type: "object" }, plan: { type: "object" }, gauges: { type: "object", additionalProperties: { type: "integer", minimum: 0, maximum: 4 } } },
         },
       },
     },
-    async (req) => dryRun(farm.brain, req.body),
+    async (req) => {
+      if (req.body.plan !== undefined) {
+        const c = await farm.checkPlan(req.body.plan);
+        if (!c.ok || !c.layout)
+          return { ok: false, issues: c.issues, problems: c.problems, plan: null, steps: [], messages: [], outcome: "failed", outcomeNote: "The plan has problems to fix first.", tokens: 0, elapsedMs: 0 };
+        const r = await dryRun(farm.brain, { layout: c.layout, ...(req.body.gauges ? { gauges: req.body.gauges } : {}) });
+        return { ...r, problems: c.problems };
+      }
+      if (req.body.layout === undefined) throw new FarmError(400, "Send a plan for the practice run.");
+      return dryRun(farm.brain, req.body);
+    },
   );
 
   app.get("/api/jobs", async () => store.listJobs());
@@ -103,13 +117,13 @@ export async function buildApp(o: AppOptions): Promise<FastifyInstance> {
         body: {
           type: "object",
           required: ["task"],
-          properties: { task: { type: "string" }, agent: { type: "string" }, blueprint: { type: "string" }, layout: { type: "object" }, budget: { type: "number" } },
+          properties: { task: { type: "string" }, agent: { type: "string" }, blueprint: { type: "string" }, layout: { type: "object" }, plan: { type: "object" }, budget: { type: "number" } },
         },
       },
     },
     async (req, reply) => {
-      const { task, agent, blueprint, layout, budget } = req.body;
-      const id = await farm.createJob(task, agent, { ...(blueprint ? { blueprint } : {}), ...(layout ? { layout } : {}), ...(budget !== undefined ? { budget } : {}) });
+      const { task, agent, blueprint, layout, plan, budget } = req.body;
+      const id = await farm.createJob(task, agent, { ...(blueprint ? { blueprint } : {}), ...(layout ? { layout } : {}), ...(plan ? { plan } : {}), ...(budget !== undefined ? { budget } : {}) });
       return reply.code(201).send({ id });
     },
   );

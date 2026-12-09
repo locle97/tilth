@@ -1,9 +1,9 @@
 {
   "schema": "tilth.layout/1",
   "id": "bp_bake_off",
-  "name": "Bake-off",
-  "description": "Three farmhands each attempt the whole job on their own, side by side. The Foreman picks the best attempt, or blends them, and says why.",
-  "meta": { "pattern": "Bake-off", "author": "Tilth", "tags": ["starter", "parallel"] },
+  "name": "Try three ways",
+  "description": "Three farmers each try the whole goal on their own, side by side. The lead picks the best one, or blends them, and says why.",
+  "meta": { "pattern": "Try three ways", "author": "Tilth", "tags": ["starter", "parallel"] },
   "limits": { "max_runs": 8, "max_buckets": 40, "max_wall_minutes": 30 },
   "nodes": [
     { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },

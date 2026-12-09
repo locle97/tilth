@@ -20,6 +20,9 @@ export interface SearchHit {
 }
 
 const EXCLUDED_TOP = new Set(["Jobs", "Hands"]);
+
+/** Accepted deliverables live in Inbox/. */
+export const isHarvest = (rel: string): boolean => rel.startsWith("Inbox/");
 const MAX_INDEXED_BYTES = 2_000_000;
 
 export function isIndexable(rel: string): boolean {
@@ -144,13 +147,18 @@ export class NotesIndex {
   search(text: string, k = 5): SearchHit[] {
     const q = toFtsQuery(text);
     if (!q || k <= 0) return [];
-    return this.db
+    const hits = this.db
       .prepare(
         `SELECT path, title, snippet(brain_fts, 2, '', '', ' … ', 24) AS snip, bm25(brain_fts, 0, 4.0, 1.0) AS score
          FROM brain_fts WHERE brain_fts MATCH ? ORDER BY score LIMIT ?`,
       )
-      .all(q, k)
+      .all(q, k * 4)
       .map((r) => ({ path: String(r.path), title: String(r.title), snippet: String(r.snip), score: Number(r.score) }));
+    // The user's own notes come before old harvests filed in Inbox/: a harvest
+    // repeats the words of the task, so it outranks the note it was built from,
+    // and a crew that only sees the harvest can't check facts at the source.
+    const source = hits.filter((h) => !isHarvest(h.path));
+    return [...source, ...hits.filter((h) => isHarvest(h.path))].slice(0, k);
   }
 
   count(): number {

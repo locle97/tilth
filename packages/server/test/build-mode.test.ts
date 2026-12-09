@@ -101,7 +101,7 @@ describe("Blueprint library", () => {
     const relay = parseLayout(STARTER_BLUEPRINTS[2]) as { ok: true; layout: Layout };
     const refused = await app.inject({ method: "POST", url: "/api/blueprints", payload: { layout: relay.layout } });
     expect(refused.statusCode).toBe(409);
-    expect((refused.json() as { error: string }).error).toMatch(/Duplicate it/);
+    expect((refused.json() as { error: string }).error).toMatch(/Edit makes your own copy/);
 
     const copy = duplicateLayout(relay.layout);
     await app.inject({ method: "POST", url: "/api/blueprints", payload: { layout: copy } });
@@ -200,7 +200,7 @@ describe("Walk the fields (dry run)", () => {
     const never = (await app.inject({ method: "POST", url: "/api/dry-run", payload: { layout: mc, gauges: { gauge: 0 } } })).json() as DryRunResult;
     expect(makerRuns(never)).toBe(3);
     expect(never.outcome).toBe("done_partial");
-    expect(never.outcomeNote).toMatch(/quality_gate_not_met/);
+    expect(never.outcomeNote).toMatch(/check was never fully happy/);
 
     const askLayout = updateConfig(mc, "gauge", { on_exhausted: "ask_user" });
     const ask = (await app.inject({ method: "POST", url: "/api/dry-run", payload: { layout: askLayout, gauges: { gauge: 0 } } })).json() as DryRunResult;

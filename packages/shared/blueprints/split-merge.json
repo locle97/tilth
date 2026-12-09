@@ -1,9 +1,9 @@
 {
   "schema": "tilth.layout/1",
   "id": "bp_split_merge",
-  "name": "Split & Merge",
-  "description": "Three farmhands each take one part of the job at the same time; the Foreman joins the parts into one piece.",
-  "meta": { "pattern": "Split & Merge", "author": "Tilth", "tags": ["starter", "parallel"] },
+  "name": "Split the work",
+  "description": "Three farmers each take one part of the goal at the same time; the lead puts the parts together into one piece.",
+  "meta": { "pattern": "Split the work", "author": "Tilth", "tags": ["starter", "parallel"] },
   "limits": { "max_runs": 8, "max_buckets": 40, "max_wall_minutes": 30 },
   "nodes": [
     { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },

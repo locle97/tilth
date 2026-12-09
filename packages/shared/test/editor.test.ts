@@ -244,7 +244,7 @@ describe("editor: duplicating a starter", () => {
     const src = (parseLayout(starterBlueprint("bp_relay")) as { layout: Layout }).layout;
     const copy = duplicateLayout(src, ["bp_relay_copy"]);
     expect(copy.id).toBe("bp_relay_copy_2");
-    expect(copy.name).toBe("Relay (copy)");
+    expect(copy.name).toBe("Pass it along (copy)");
     expect(copy.nodes).toEqual(src.nodes);
   });
 });

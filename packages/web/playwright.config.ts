@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 /**
- * The editor's interaction suite (M3, TIL-87). It runs the real server in
+ * The plan editor and watch view suite (M3b, TIL-199). It runs the real server in
  * mock mode (no tokens) on a throwaway Brain, against the built web app:
  * `pnpm --filter @tilth/web e2e`.
  */
@@ -29,6 +29,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
     timeout: 60_000,
-    env: { TILTH_MOCK_DELAY_MS: "40" },
+    env: { TILTH_MOCK_DELAY_MS: "300" },
   },
 });

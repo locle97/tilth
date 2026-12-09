@@ -11,7 +11,7 @@ export function mockFarmResponder(delayMs = 2500) {
     const task = /## Task, as the owner typed it\n`{3,}markdown\n([\s\S]*?)\n`{3,}/.exec(req.userPrompt)?.[1]?.trim() ?? "the task";
     const notes = [...req.userPrompt.matchAll(/^### Note: (.+?) \((.+?)\)$/gm)].map((m) => m[1]!);
     const revision = /## Revise this \(revision (\d+)\)[\s\S]*?Owner's note:\n`{3,}markdown\n([\s\S]*?)\n`{3,}/.exec(req.userPrompt);
-    const who = /You are (\w+)/.exec(req.systemPrompt)?.[1] ?? "A farmhand";
+    const who = /You are (\w+)/.exec(req.systemPrompt)?.[1] ?? "A farmer";
     const lines = [
       `# ${task.split(/\r?\n/)[0]!.slice(0, 70)}`,
       "",
@@ -22,14 +22,23 @@ export function mockFarmResponder(delayMs = 2500) {
       "",
       "## Key points",
       "",
-      "- The first point a real farmhand would make.",
+      "- The first point a real farmer would make.",
       "- A second point, tied to your notes where it can be.",
       "- What is still open.",
     ];
+    if (/## Revise this \(pass \d+\)/.test(req.userPrompt)) lines.push("", "## Fixed after the check", "", "Added a source for both claims the checker flagged.");
     if (revision) lines.push("", `## Revised (${revision[1]})`, "", `Changed as asked: ${revision[2]!.trim()}`);
-    if (/Long Table/.test(req.systemPrompt)) lines.push("", "*(Revised after reading the teammates' pieces on the board.)*");
+    if (/Long Table|Talk it over/i.test(req.systemPrompt + req.userPrompt)) lines.push("", "*(Revised after reading the teammates' pieces on the board.)*");
     if (/judging a bake-off/.test(req.systemPrompt)) lines.splice(2, 0, "## Verdict", "", "Attempt A wins: it answers the question directly and cites its sources. (Mock verdict.)", "");
     const review = /review contract/.test(req.systemPrompt);
+    if (review && !/Fixed after the check/.test(req.userPrompt)) {
+      // The first look at a piece always finds something, so a mock job shows a send-back.
+      return {
+        delayMs: Math.round(delayMs / 2),
+        text: `${who} reviewed the piece. (Mock review.)\n\n{"score": 3, "verdict": "revise", "blocking": 1, "issues": [{"severity": "blocking", "where": "key points", "problem": "2 claims have no source", "fix": "add a source for each"}]}`,
+        usage: { inputTokens: 4, outputTokens: 140, cacheReadTokens: 0, cacheWriteTokens: 3_000 },
+      };
+    }
     if (review) {
       return {
         delayMs: Math.round(delayMs / 2),

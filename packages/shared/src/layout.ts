@@ -27,13 +27,13 @@ const board = z.enum(["none", "inputs", "full"]);
 /** Rule expressions are plain JSON; their shape is checked by `checkRule` (rules.ts) under V11. */
 const ruleExpr: z.ZodType<unknown> = z.unknown();
 
-const seedConfig = z.object({
+export const seedConfigSchema = z.object({
   brain_notes: z.array(z.string()).default([]),
   brain_search: z.object({ query: z.string().default("{{task}}"), top_k: z.number().int().default(5) }).default({ query: "{{task}}", top_k: 5 }),
   ask_user_fields: z.array(z.object({ key: z.string(), label: z.string() })).default([]),
 });
 
-const plotConfig = z.object({
+export const plotConfigSchema = z.object({
   agent: z.string().optional(),
   piece: z.string().default("{{task}}"),
   model: tierOrAuto.default("standard"),
@@ -44,7 +44,7 @@ const plotConfig = z.object({
   on_fail: z.enum(["halt", "skip", "retry_then_skip"]).default("halt"),
 });
 
-const barnConfig = z.object({
+export const barnConfigSchema = z.object({
   mode: z.enum(["merge", "pick_or_blend"]).default("merge"),
   min_inputs: z.number().int().default(1),
   agent: z.string().default("foreman"),
@@ -56,7 +56,7 @@ const barnConfig = z.object({
   timeout_s: z.number().int().default(300),
 });
 
-const hutConfig = z.object({
+export const hutConfigSchema = z.object({
   agent: z.string().optional(),
   angle: z.string().optional(),
   rubric: z.array(z.string()).default([]),
@@ -71,13 +71,13 @@ const crossroadsConfig = z.object({
   default: z.string().optional(),
 });
 
-const gaugeConfig = z.object({
+export const gaugeConfigSchema = z.object({
   condition: ruleExpr.optional(),
   max_iterations: z.number().default(2),
   on_exhausted: z.enum(["pass_with_flag", "halt", "ask_user"]).default("pass_with_flag"),
 });
 
-const tableConfig = z.object({
+export const tableConfigSchema = z.object({
   rounds: z.number().int().default(1),
   model: tier.default("standard"),
   timeout_s: z.number().int().default(300),
@@ -94,13 +94,13 @@ const pos = z.tuple([z.number(), z.number()]);
 const base = { id: z.string(), pos: pos.default([0, 0]), label: z.string().optional() };
 
 export const nodeSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("seed_shed"), config: seedConfig.default(seedConfig.parse({})) }),
-  z.object({ ...base, type: z.literal("plot"), config: plotConfig.default(plotConfig.parse({})) }),
-  z.object({ ...base, type: z.literal("barn"), config: barnConfig.default(barnConfig.parse({})) }),
-  z.object({ ...base, type: z.literal("inspector_hut"), config: hutConfig.default(hutConfig.parse({})) }),
+  z.object({ ...base, type: z.literal("seed_shed"), config: seedConfigSchema.default(seedConfigSchema.parse({})) }),
+  z.object({ ...base, type: z.literal("plot"), config: plotConfigSchema.default(plotConfigSchema.parse({})) }),
+  z.object({ ...base, type: z.literal("barn"), config: barnConfigSchema.default(barnConfigSchema.parse({})) }),
+  z.object({ ...base, type: z.literal("inspector_hut"), config: hutConfigSchema.default(hutConfigSchema.parse({})) }),
   z.object({ ...base, type: z.literal("crossroads"), config: crossroadsConfig.default(crossroadsConfig.parse({})) }),
-  z.object({ ...base, type: z.literal("rain_gauge"), config: gaugeConfig.default(gaugeConfig.parse({})) }),
-  z.object({ ...base, type: z.literal("long_table"), config: tableConfig.default(tableConfig.parse({})) }),
+  z.object({ ...base, type: z.literal("rain_gauge"), config: gaugeConfigSchema.default(gaugeConfigSchema.parse({})) }),
+  z.object({ ...base, type: z.literal("long_table"), config: tableConfigSchema.default(tableConfigSchema.parse({})) }),
   z.object({ ...base, type: z.literal("market_stall"), config: stallConfig.default(stallConfig.parse({})) }),
 ]);
 
@@ -133,12 +133,12 @@ export type Layout = z.infer<typeof layoutSchema>;
 export type LayoutNode = z.infer<typeof nodeSchema>;
 export type LayoutEdge = z.infer<typeof edgeSchema>;
 export type NodeOf<T extends NodeType> = Extract<LayoutNode, { type: T }>;
-export type PlotConfig = z.infer<typeof plotConfig>;
-export type BarnConfig = z.infer<typeof barnConfig>;
-export type HutConfig = z.infer<typeof hutConfig>;
-export type GaugeConfig = z.infer<typeof gaugeConfig>;
-export type TableConfig = z.infer<typeof tableConfig>;
-export type SeedConfig = z.infer<typeof seedConfig>;
+export type PlotConfig = z.infer<typeof plotConfigSchema>;
+export type BarnConfig = z.infer<typeof barnConfigSchema>;
+export type HutConfig = z.infer<typeof hutConfigSchema>;
+export type GaugeConfig = z.infer<typeof gaugeConfigSchema>;
+export type TableConfig = z.infer<typeof tableConfigSchema>;
+export type SeedConfig = z.infer<typeof seedConfigSchema>;
 
 export interface Issue {
   rule: string;

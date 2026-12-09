@@ -12,7 +12,7 @@
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { summarisePlan, type DryRunBody, type DryRunResult, type DryRunStep, type Layout, type NodeRunView, type RunRequest } from "@tilth/shared";
+import { plainFlag, summarisePlan, type DryRunBody, type DryRunResult, type DryRunStep, type Layout, type NodeRunView, type RunRequest } from "@tilth/shared";
 import { Brain } from "../brain/brain.ts";
 import { NotesIndex } from "../brain/notes-index.ts";
 import { Store } from "../db/store.ts";
@@ -87,12 +87,12 @@ export async function dryRun(owner: Brain, body: DryRunBody): Promise<DryRunResu
 
     const check = await farm.checkLayout(body.layout);
     if (!check.ok || !check.plan || !check.layout) {
-      return { ok: false, issues: check.issues, plan: check.plan ? summarisePlan(check.plan) : null, steps: [], messages: [], outcome: "failed", outcomeNote: "The layout has problems to fix first.", tokens: 0, elapsedMs: Date.now() - t0 };
+      return { ok: false, issues: check.issues, plan: check.plan ? summarisePlan(check.plan) : null, steps: [], messages: [], outcome: "failed", outcomeNote: "The plan has problems to fix first.", tokens: 0, elapsedMs: Date.now() - t0 };
     }
     planLayout = check.layout;
     const gaugeIds = new Set(check.layout.nodes.filter((n) => n.type === "rain_gauge").map((n) => n.id));
     for (const g of Object.keys(gauges)) {
-      if (!gaugeIds.has(g)) check.issues.push({ rule: "dry-run", level: "warning", message: `No Rain Gauge called "${g}" on this farm, so that choice was ignored.` });
+      if (!gaugeIds.has(g)) check.issues.push({ rule: "dry-run", level: "warning", message: `No check called "${g}" in this plan, so that choice was ignored.` });
     }
     successors = check.plan.successors;
     for (const n of check.layout.nodes) agentOf.set(n.id, check.plan.nodes[n.id]?.agent ?? null);
@@ -103,7 +103,7 @@ export async function dryRun(owner: Brain, body: DryRunBody): Promise<DryRunResu
       await Promise.race([farm.idle(), new Promise((r) => setTimeout(r, DEADLINE_MS))]);
       const row = store.jobRow(id)!;
       if (row.status === "paused" && row.pauseReason === "ask_user") {
-        notes.ask = "A Rain Gauge ran out of passes and would stop to ask you; the dry run answered \"accept as it is\".";
+        notes.ask = "A check ran out of tries and would stop to ask you; the practice run answered \"accept as it is\".";
         await farm.resume(id);
         continue;
       }
@@ -118,7 +118,8 @@ export async function dryRun(owner: Brain, body: DryRunBody): Promise<DryRunResu
     const label = (nodeId: string) => {
       const n = check.layout!.nodes.find((x) => x.id === ownerOf(check.layout!, nodeId));
       const seat = /\.r(\d+)\.(\d+)$/.exec(nodeId);
-      const base = n?.label ?? n?.id ?? nodeId;
+      const byType: Record<string, string> = { seed_shed: "Gathering your notes", plot: "The work", inspector_hut: "The check", rain_gauge: "Good enough?", long_table: "Talk it over", barn: "Put it together" };
+      const base = n?.label ?? (n ? (byType[n.type] ?? n.id) : nodeId);
       return seat ? `${base}, round ${seat[1]}, seat ${seat[2]}` : base;
     };
     const noteOf = (r: NodeRunView): string | null => {
@@ -150,9 +151,9 @@ export async function dryRun(owner: Brain, body: DryRunBody): Promise<DryRunResu
     const tokens = job.usage.inputTokens + job.usage.outputTokens + job.usage.cacheReadTokens + job.usage.cacheWriteTokens;
     const outcomeNote =
       job.status === "delivered"
-        ? "The piece would reach the Barn."
+        ? "The lead would put it together and the harvest would be ready."
         : job.status === "done_partial"
-          ? `A partial result would reach the Barn${job.partial?.flags.length ? ` (flags: ${job.partial.flags.join(", ")})` : ""}${job.partial?.missing.length ? `; missing: ${job.partial.missing.map((m) => m.label).join(", ")}` : ""}.`
+          ? `A partial harvest would be ready${job.partial?.flags.length ? ` (${job.partial.flags.map(plainFlag).join("; ")})` : ""}${job.partial?.missing.length ? `; missing: ${job.partial.missing.map((m) => m.label).join(", ")}` : ""}.`
           : (job.error ?? `The job would end ${job.status}.`);
     return {
       ok: true,

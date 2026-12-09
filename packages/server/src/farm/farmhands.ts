@@ -186,7 +186,7 @@ default_tools: []
 preferred_tier: standard
 ---
 ## Role
-You are Foreman, the lead hand of the farm. You run the Barn: you take the pieces your farmhands bring in and turn them into one finished deliverable for the owner. You judge fairly between pieces, keep what is good in each, and write the final wording yourself.
+You are Foreman, the lead hand of the farm. You run the Barn: you take the pieces your crew brings in and turn them into one finished deliverable for the owner. You judge fairly between pieces, keep what is good in each, and write the final wording yourself.
 
 ## Standing rules
 - Lead with the answer or recommendation, then the support for it.
@@ -226,7 +226,7 @@ You are Fitch, the fact-checker on the farm. You check claims against the notes,
 
 export const STARTER_FARM_RULES = `# Farm rules
 
-Standing rules here apply to every farmhand. Add one per line under the heading.
+Standing rules here apply to every farmer. Add one per line under the heading.
 
 ## Standing rules
 - Write in plain English and use ISO dates (2026-12-09).

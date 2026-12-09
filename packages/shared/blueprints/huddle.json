@@ -1,9 +1,9 @@
 {
   "schema": "tilth.layout/1",
   "id": "bp_huddle",
-  "name": "Huddle",
-  "description": "Three farmhands each draft a part, then sit at the Long Table: everyone reads everyone's work and revises their own once before the Foreman merges.",
-  "meta": { "pattern": "Huddle", "author": "Tilth", "tags": ["starter", "collaborative"] },
+  "name": "Talk it over",
+  "description": "Three farmers each draft a part, then talk it over: everyone reads everyone's work and revises their own once before the lead puts it together.",
+  "meta": { "pattern": "Talk it over", "author": "Tilth", "tags": ["starter", "collaborative"] },
   "limits": { "max_runs": 12, "max_buckets": 60, "max_wall_minutes": 30 },
   "nodes": [
     { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
@@ -13,7 +13,7 @@
       "config": { "agent": "pip", "piece": "Your part: what the owner's own notes say about this task. Your teammates cover outside facts and the options. Task: {{task}}" } },
     { "id": "options", "type": "plot", "pos": [4, 8], "label": "Options",
       "config": { "agent": "tansy", "piece": "Your part: the options and a recommendation. Your teammates cover outside facts and the owner's notes. Task: {{task}}" } },
-    { "id": "table", "type": "long_table", "pos": [7, 6], "label": "Long Table", "config": { "rounds": 1 } },
+    { "id": "table", "type": "long_table", "pos": [7, 6], "label": "Talk it over", "config": { "rounds": 1 } },
     { "id": "barn", "type": "barn", "pos": [10, 6],
       "config": { "mode": "merge", "min_inputs": 2, "piece": "Merge the three revised parts into one piece: lead with the recommendation, keep the sources, drop repetition." } }
   ],
