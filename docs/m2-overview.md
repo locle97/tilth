@@ -94,4 +94,24 @@ Tokens spent by a run that was killed were lost, because the CLI never got to re
 - The budget cap: pause, raise and resume; finish early on a Bake-off and on a Relay.
 - A Bake-off with a failed attempt, the Long Table, killed-run tokens and the M1 → M2 database migration.
 
-The live check on the real CLI comes next, on the Windows machine.
+## Live check on Windows
+
+I ran this on DESKTOP-AAVMUH9 with the real CLI on the owner's login, against a throwaway Brain with two notes. `pnpm check` and `pnpm build` passed there too. None of these jobs had a failed run.
+
+| Job | Result |
+| --- | --- |
+| Split & Merge | Delivered in 18.4 s, 3.08 buckets (estimate 7.12–10.66). The three plots overlapped (0.1 s to 6–11 s), then the Barn ran |
+| Maker + Checkers | Delivered in 61.7 s, 7.62 buckets, 10 runs. Fitch scored 3 (revise), so the gauge sent the piece back. On pass 2 both scored 4 and it passed. Every review parsed as JSON |
+| Bake-off | Delivered in 15.8 s, 2.09 buckets. The three attempts started together. Foreman picked Attempt A, borrowed C's "which to pick" steer, and said why |
+| Relay, cap lowered after Research | Paused after Draft. Finish gave `done_partial` in 29.3 s with "Missing: Edit (Juniper)" |
+| Huddle | Delivered in 47.2 s, 7.63 buckets (estimate 7.41–10.44), 9 runs, 5 notes between hands |
+| Solo (no Blueprint, Pip) | Delivered in 5.7 s, 0.53 buckets (estimate 0.43–0.57). Accept works on `delivered` and `done_partial` |
+
+The run turned up four things, all fixed in this PR:
+
+- A passing reviewer's leftover note reached the Barn and became a false "not confirmed" warning. The Barn is now told such notes may already be dealt with.
+- Raising the cap didn't resume the job. Now it does.
+- Steps skipped by finish-early shared a wave step.
+- The README's `pnpm start -- …` form fails on pnpm 10.
+
+Multi-hand jobs mostly cost 30–45% of their low estimate, so the defaults are cautious. Observed costs replace them after five real runs of each kind.
