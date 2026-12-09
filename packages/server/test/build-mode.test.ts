@@ -193,6 +193,7 @@ describe("Walk the fields (dry run)", () => {
 
     const second = (await app.inject({ method: "POST", url: "/api/dry-run", payload: { layout: mc, gauges: { gauge: 2 } } })).json() as DryRunResult;
     expect(makerRuns(second)).toBe(2);
+    expect(second.issues.some((i) => i.rule === "dry-run")).toBe(false);
     expect(second.outcome).toBe("delivered");
     expect(second.steps.some((s) => s.note === "sent the work back")).toBe(true);
 
@@ -204,6 +205,10 @@ describe("Walk the fields (dry run)", () => {
     const askLayout = updateConfig(mc, "gauge", { on_exhausted: "ask_user" });
     const ask = (await app.inject({ method: "POST", url: "/api/dry-run", payload: { layout: askLayout, gauges: { gauge: 0 } } })).json() as DryRunResult;
     expect(ask.outcomeNote).toMatch(/would stop to ask you/);
+
+    const typo = (await app.inject({ method: "POST", url: "/api/dry-run", payload: { layout: mc, gauges: { nope: 0 } } })).json() as DryRunResult;
+    expect(typo.outcome).toBe("delivered");
+    expect(typo.issues.some((i) => i.rule === "dry-run" && i.level === "warning" && i.message.includes('"nope"'))).toBe(true);
     await app.close();
   });
 

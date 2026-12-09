@@ -96,3 +96,17 @@ The dry run uses the real engine, so it shows exactly the waves, loops and notes
 - Keyboard only, from an empty farm: two plots → Long Table → Inspector's Hut → Barn, then a real mock run that delivers. The scripted run takes about 2 seconds; the five-minute first-timer test needs a person.
 
 CI has a new `e2e` job that runs the Playwright suite (`pnpm e2e` locally). `TILTH_MOCK_DELAY_MS` sets how long each mock run takes.
+
+## Live check on Windows
+
+I ran this on DESKTOP-AAVMUH9 with the real CLI on the owner's login, against a throwaway Brain. `pnpm check` and `pnpm build` passed there too, and the browser console showed no errors.
+
+| Check | Result |
+| --- | --- |
+| Dry run of a custom farm (Split & Merge, renamed) | 5 runs in 3 waves, 3 notes to Foreman, 0 tokens, 78 ms |
+| Dry run of Maker + Checkers, gauge "never" | Sent back twice, then `done_partial` with `quality_gate_not_met`, 0 tokens. "Pass 2" gave one send-back |
+| Real job on the custom farm | Delivered in 33 s, 5 runs, 6.41 buckets (estimate 7.12–10.66). A sensible 443-word answer with sources |
+| Save as Blueprint, restart, remove | Saved with the same hash across a restart; removal moved the file to `_removed/` |
+| Save or remove a starter | Both refused with 409 |
+
+One thing turned up and is fixed in this PR: a gauge choice for a gauge that isn't on the farm was ignored without a word. The dry run now returns a warning naming it.

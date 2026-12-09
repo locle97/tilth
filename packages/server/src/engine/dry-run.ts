@@ -90,6 +90,10 @@ export async function dryRun(owner: Brain, body: DryRunBody): Promise<DryRunResu
       return { ok: false, issues: check.issues, plan: check.plan ? summarisePlan(check.plan) : null, steps: [], messages: [], outcome: "failed", outcomeNote: "The layout has problems to fix first.", tokens: 0, elapsedMs: Date.now() - t0 };
     }
     planLayout = check.layout;
+    const gaugeIds = new Set(check.layout.nodes.filter((n) => n.type === "rain_gauge").map((n) => n.id));
+    for (const g of Object.keys(gauges)) {
+      if (!gaugeIds.has(g)) check.issues.push({ rule: "dry-run", level: "warning", message: `No Rain Gauge called "${g}" on this farm, so that choice was ignored.` });
+    }
     successors = check.plan.successors;
     for (const n of check.layout.nodes) agentOf.set(n.id, check.plan.nodes[n.id]?.agent ?? null);
 
