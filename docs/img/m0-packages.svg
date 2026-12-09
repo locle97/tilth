@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="270" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 270" role="img" aria-label="The web and server packages both import the shared package, which holds the AgentRunner contract and the tool policy. CI runs lint, typecheck, tests and build, plus a contract job against the real CLI.">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect width="100%%" height="100%%" fill="#ffffff"/>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="20" y="20" width="280" height="160" rx="6"/>
+<rect x="360" y="20" width="280" height="160" rx="6" stroke-width="2.2"/>
+<rect x="700" y="20" width="280" height="160" rx="6"/>
+<rect x="20" y="214" width="960" height="40" rx="6" stroke-dasharray="5 4"/>
+<line x1="300" y1="100" x2="358" y2="100" marker-end="url(#a2)"/>
+<line x1="700" y1="100" x2="642" y2="100" marker-end="url(#a2)"/>
+</g>
+<g fill="currentColor" font-size="13">
+<text x="36" y="48" font-weight="600" font-size="15">web</text>
+<text x="36" y="76">Vite, React, react-three-fiber</text>
+<text x="36" y="98">Spike 4: 16×12 isometric grid</text>
+<text x="36" y="120">One clickable barn box</text>
+<text x="36" y="142">FPS meter for Playwright</text>
+<text x="376" y="48" font-weight="600" font-size="15">shared</text>
+<text x="376" y="76">AgentRunner, RunRequest,</text>
+<text x="376" y="98">RunEvent, RunResult</text>
+<text x="376" y="120">Tool policy (hard rule 1):</text>
+<text x="376" y="142">WebSearch, WebFetch, mcp__ only</text>
+<text x="716" y="48" font-weight="600" font-size="15">server</text>
+<text x="716" y="76">MockRunner (scripted, for tests)</text>
+<text x="716" y="98">ClaudeCodeRunner + stream parser</text>
+<text x="716" y="120">pnpm demo (one farmhand)</text>
+<text x="716" y="142">Spikes: fake API, fake MCP, hooks</text>
+<text x="329" y="90" text-anchor="middle" font-size="11.5" opacity=".8">imports</text>
+<text x="671" y="90" text-anchor="middle" font-size="11.5" opacity=".8">imports</text>
+<text x="500" y="239" text-anchor="middle">CI on every push: lint · typecheck · 39 unit tests · build · cli-contract (real CLI against a fake API)</text>
+</g>
+</svg>

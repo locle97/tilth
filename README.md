@@ -1,6 +1,6 @@
 # Tilth
 
-A farm-style app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. Design: [docs/design.md](docs/design.md). Spike findings: [docs/spikes.md](docs/spikes.md).
+A farm-style app where AI farmhands do real work on your own Claude login, and where you build the workflow by laying out the farm. Design: [docs/design.md](docs/design.md). M0 overview with diagrams: [docs/m0-overview.md](docs/m0-overview.md). Spike findings: [docs/spikes.md](docs/spikes.md).
 
 Status: **M0 (foundations and spikes)**.
 
