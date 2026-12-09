@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 360" role="img" aria-label="The spike script runs the real claude CLI through ClaudeCodeRunner. A fake Anthropic API scripts tool calls such as sending mail to an attacker. Every tool call passes a PreToolUse stall guard that compares arguments with the frozen approved payload; only an exact match reaches the fake mail server, everything else is blocked with exit 2.">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="a3o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs><rect width="100%%" height="100%%" fill="#ffffff"/>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="20" y="160" width="170" height="64" rx="6"/>
+<rect x="290" y="160" width="180" height="64" rx="6" stroke-width="2.2"/>
+<rect x="580" y="30" width="220" height="70" rx="6" stroke-dasharray="5 4"/>
+<rect x="580" y="160" width="220" height="64" rx="6" stroke="#ff4f00" stroke-width="2.4"/>
+<rect x="850" y="160" width="130" height="64" rx="6" stroke-dasharray="5 4"/>
+<rect x="580" y="282" width="220" height="56" rx="6" stroke="#ff4f00" stroke-dasharray="5 4"/>
+<rect x="320" y="282" width="150" height="56" rx="6" stroke-dasharray="2 3"/>
+<line x1="190" y1="192" x2="288" y2="192" marker-end="url(#a3)"/>
+<path d="M420 160 L420 54 L578 54" marker-end="url(#a3)"/>
+<path d="M578 84 L450 84 L450 158" marker-end="url(#a3)"/>
+<line x1="470" y1="204" x2="578" y2="204" marker-end="url(#a3)"/>
+<line x1="800" y1="192" x2="848" y2="192" marker-end="url(#a3)"/>
+<line x1="470" y1="296" x2="610" y2="226" marker-end="url(#a3)"/>
+</g>
+<line x1="690" y1="224" x2="690" y2="280" stroke="#ff4f00" stroke-width="1.6" marker-end="url(#a3o)"/>
+<g fill="currentColor" font-size="13" text-anchor="middle">
+<text x="105" y="188" font-weight="600">Spike script</text><text x="105" y="206" font-size="12" opacity=".7">pnpm spike:cli</text>
+<text x="380" y="188" font-weight="600">Real claude CLI</text><text x="380" y="206" font-size="12" opacity=".7">via ClaudeCodeRunner</text>
+<text x="690" y="58" font-weight="600">Fake Anthropic API</text><text x="690" y="78" font-size="12" opacity=".7">"call Bash", "send to attacker"</text>
+<text x="690" y="186" font-weight="600" fill="#ff4f00">Stall guard hook</text><text x="690" y="206" font-size="12" opacity=".75">lock 3: args = approved?</text>
+<text x="915" y="186" font-weight="600">Fake mail</text><text x="915" y="206" font-size="12" opacity=".7">logs real calls</text>
+<text x="690" y="306" font-weight="600" fill="#ff4f00">Blocked, exit 2</text><text x="690" y="324" font-size="12" opacity=".75">wrong args, 2nd call, crash</text>
+<text x="395" y="306" font-weight="600">frozen.json</text><text x="395" y="324" font-size="12" opacity=".7">approved payload</text>
+</g>
+<g fill="currentColor" font-size="11.5" opacity=".8">
+<text x="500" y="46" text-anchor="middle">requests</text>
+<text x="460" y="120">tool_use</text>
+<text x="524" y="222" text-anchor="middle">PreToolUse</text>
+<text x="824" y="182" text-anchor="middle">exact</text>
+<text x="520" y="276" text-anchor="middle">compared</text>
+<text x="239" y="182" text-anchor="middle">runs</text>
+</g>
+</svg>
