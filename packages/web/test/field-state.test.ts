@@ -78,7 +78,7 @@ describe("the goal field (TIL-200, TIL-201)", () => {
   it("a row grows while its farmer works and ripens when done; the checkers get a crate", () => {
     const working = rowsAt([run("seed", "seed_shed", null, "succeeded"), run("maker", "plot", "tansy", "running")]);
     expect(working.tansy!.stage).toBe("growing");
-    expect(working.tansy!.status).toBe("working on maker");
+    expect(working.tansy!.status).toBe("working on the piece");
     const done = rowsAt([run("seed", "seed_shed", null, "succeeded"), run("maker", "plot", "tansy", "succeeded"), run("facts", "inspector_hut", "fitch", "running")]);
     expect(done.tansy!.stage).toBe("ripe");
     expect(done.juniper!.crateFrom).toEqual(["Tansy"]);
@@ -100,7 +100,7 @@ describe("the goal field (TIL-200, TIL-201)", () => {
     expect(after.tansy!.status).toBe("sent back, 2nd try next");
     expect(after.fitch!.stage).toBe("seeds");
     const retrying = rowsAt([...before, run("gauge", "rain_gauge", null, "succeeded", 0, { outcome: "retry" }), run("maker", "plot", "tansy", "running", 1)]);
-    expect(retrying.tansy!.status).toBe("working on maker, 2nd try");
+    expect(retrying.tansy!.status).toBe("working on the piece, 2nd try");
   });
 
   it("the harvest: every row ripe, the field ready, the feed tells the story in sentences", () => {
@@ -123,10 +123,10 @@ describe("the goal field (TIL-200, TIL-201)", () => {
     const feed = crewFeed(job(l, runs, "delivered"), names);
     expect(feed.map((e) => `${e.from}${e.to ? ` → ${e.to}` : ""}: ${e.text}`)).toEqual([
       "Foreman: The crew is heading out to the field.",
-      "Tansy → Juniper, Fitch: Maker is ready.",
+      "Tansy → Juniper, Fitch: The piece is ready.",
       "Juniper → Tansy: Not yet (3 of 5). Sending it back.",
       "Fitch → Tansy: Not yet (3 of 5): 2 claims have no source. Sending it back.",
-      "Tansy → Juniper, Fitch: Maker is ready (try 2).",
+      "Tansy → Juniper, Fitch: The piece is ready (try 2).",
       "Juniper → Tansy: Looks good (5 of 5).",
       "Fitch → Tansy: Looks good (4 of 5).",
       "Foreman → you: Harvest is ready, used 4k tokens.",
@@ -151,6 +151,6 @@ describe("the goal field (TIL-200, TIL-201)", () => {
 
   it("plain names for every part, never a building name", () => {
     const parts = ["seed", "maker", "clarity", "facts", "gauge", "barn", "gauge.repair"].map((id) => partName(l, id, names));
-    expect(parts).toEqual(["Gathering your notes", "Maker", "Juniper checks for clarity and tone", "Fitch checks for factual accuracy", "Good enough?", "Put it together", "Good enough?"]);
+    expect(parts).toEqual(["Gathering your notes", "The piece", "Juniper checks for clarity and tone", "Fitch checks for factual accuracy", "Good enough?", "Put it together", "Good enough?"]);
   });
 });

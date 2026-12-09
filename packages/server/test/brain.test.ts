@@ -119,6 +119,21 @@ describe("notes index", () => {
     store.close();
   });
 
+  it("ranks the user's own notes above old harvests in Inbox/", async () => {
+    const { dir, b } = await brain();
+    mkdirSync(join(b.root, "Notes"));
+    writeFileSync(join(b.root, "Notes", "crop-rotation.md"), "# Crop rotation\n\nFour beds in a cycle.");
+    mkdirSync(join(b.root, "Inbox"), { recursive: true });
+    for (const n of [1, 2, 3]) writeFileSync(join(b.root, "Inbox", `h${n}.md`), "# Crop rotation soil health\n\nCrop rotation helps soil health. Crop rotation again.");
+    const store = new Store(join(dir, "t.db"));
+    const index = new NotesIndex(store.db, b.root);
+    await index.rebuild();
+    const hits = index.search("why crop rotation helps soil health", 2);
+    expect(hits[0]!.path).toBe("Notes/crop-rotation.md");
+    expect(hits).toHaveLength(2);
+    store.close();
+  });
+
   it("builds safe FTS queries from free text", () => {
     expect(toFtsQuery('What do I know about "crop" rotation? OR NOT NEAR(')).toBe('"crop" OR "rotation" OR "not" OR "near"');
     expect(toFtsQuery("the and of")).toBeNull();

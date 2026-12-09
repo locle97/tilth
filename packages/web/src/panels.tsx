@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Markdown from "react-markdown";
-import { bucketsToTokens, formatTokens, isReviewable, tokensToBuckets, totalInputTokens, type JobDetail, type JobSummary, type PlanSummary, type Range } from "@tilth/shared";
+import { bucketsToTokens, formatTokens, isReviewable, plainFlag, tokensToBuckets, totalInputTokens, type JobDetail, type JobSummary, type PlanSummary, type Range } from "@tilth/shared";
 import { partName, statusText, type Names } from "./watch/field-state.ts";
 
 const n = (x: number) => x.toLocaleString();
@@ -110,7 +110,7 @@ export function ResultPanel({
               ))}
             </ul>
           )}
-          {job.partial.flags.length > 0 && <div>Notes: {job.partial.flags.map((f) => f.replace(/_/g, " ")).join(", ")}</div>}
+          {job.partial.flags.length > 0 && <div>Note: {job.partial.flags.map(plainFlag).join("; ")}.</div>}
         </div>
       )}
       {job.status === "failed" && <div className="notice bad">{job.error}</div>}

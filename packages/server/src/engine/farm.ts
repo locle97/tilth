@@ -1035,6 +1035,8 @@ export class Farm {
           piece,
           contract: REVIEW_CONTRACT,
           inputs,
+          // A checker sees the same Brain notes the job loaded, so it can check facts against them (live check, M3b).
+          notes: await this.seedNotes(ctx),
           notesForYou: this.deliverNotes(ctx, runId, node.id, hand.id, false),
           team: this.team(ctx, hand.id),
           today: localDate(this.o.now()),

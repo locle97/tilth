@@ -7,7 +7,7 @@
   "limits": { "max_runs": 12, "max_buckets": 60, "max_wall_minutes": 30 },
   "nodes": [
     { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
-    { "id": "maker", "type": "plot", "pos": [4, 6], "label": "Maker",
+    { "id": "maker", "type": "plot", "pos": [4, 6], "label": "The piece",
       "config": { "agent": "tansy", "piece": "{{task}}" } },
     { "id": "clarity", "type": "inspector_hut", "pos": [7, 4], "label": "Clarity check",
       "config": { "agent": "juniper", "angle": "clarity and tone",

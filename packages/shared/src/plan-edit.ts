@@ -562,3 +562,9 @@ export function handOffLine(p: CrewPlan, i: number, name: (agent: string) => str
   if (b.kind === "talk_it_over") return `everyone reads everyone's work`;
   return to.length ? `hands ${what} to ${listNames(to)}` : `hands ${what} on`;
 }
+
+/** A delivery flag in plain words, for the person reading the harvest. */
+export function plainFlag(flag: string): string {
+  if (flag === "quality_gate_not_met") return "the check was never fully happy, so the lead marked what is still open";
+  return flag.replace(/_/g, " ");
+}

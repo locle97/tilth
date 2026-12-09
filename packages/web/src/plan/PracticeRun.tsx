@@ -4,7 +4,7 @@
  * whether each check passes.
  */
 import { useState } from "react";
-import { planToLayout, type CrewPlan, type DryRunResult, type WorkStep } from "@tilth/shared";
+import { planToLayout, type CrewPlan, type DryRunResult, type Layout, type WorkStep } from "@tilth/shared";
 import { api } from "../api.ts";
 import { partName, type Names } from "../watch/field-state.ts";
 
@@ -70,7 +70,8 @@ export function PracticeRun({ plan, names, onClose }: { plan: CrewPlan; names: N
                     .filter((s) => s.agent || s.type === "rain_gauge" || s.note)
                     .map((s, k) => (
                       <li key={k} className={`st-${s.status}`}>
-                        {s.agent ? <strong>{names(s.agent).name}</strong> : <strong>{s.type === "rain_gauge" ? "Good enough?" : "The lead"}</strong>}: {partName(layout, s.node, names)}
+                        {s.agent ? <strong>{names(s.agent).name}</strong> : <strong>{s.type === "rain_gauge" ? "Good enough?" : "The lead"}</strong>}
+                        {turnText(layout, s.node, s.type ?? "", names)}
                         {s.iteration > 0 ? ` (try ${s.iteration + 1})` : ""}
                         {s.note ? ` · ${s.note}` : ""}
                       </li>
@@ -82,7 +83,7 @@ export function PracticeRun({ plan, names, onClose }: { plan: CrewPlan; names: N
                     <ul>
                       {result.messages.map((m, k) => (
                         <li key={k}>
-                          {names(m.from).name} → {names(m.to).name}: {m.deliveredTo ? `read in ${partName(layout, m.deliveredTo, names).toLowerCase()}` : "read by the lead at the end"}
+                          {names(m.from).name} → {names(m.to).name}: {m.deliveredTo ? readWhere(layout, m.deliveredTo, names) : "read by the lead at the end"}
                         </li>
                       ))}
                     </ul>
@@ -98,4 +99,29 @@ export function PracticeRun({ plan, names, onClose }: { plan: CrewPlan; names: N
       </div>
     </div>
   );
+}
+
+/** What a turn was, without repeating the farmer's name or "Good enough?" in front of it. */
+function turnText(layout: Layout | null, node: string, type: string, names: Names): string {
+  if (type === "rain_gauge") return "";
+  const n = layout?.nodes.find((x) => x.id === node);
+  if (n?.type === "inspector_hut") return n.config.angle ? `: checks for ${n.config.angle}` : ": checks the work";
+  return `: ${partName(layout, node, names)}`;
+}
+
+/** Where a note was read, as a short phrase. */
+function readWhere(layout: Layout | null, node: string, names: Names): string {
+  const n = layout?.nodes.find((x) => x.id === node) ?? layout?.nodes.find((x) => node.startsWith(`${x.id}.`));
+  switch (n?.type) {
+    case "plot":
+      return n.label ? `read while doing "${n.label}"` : "read while doing the work";
+    case "inspector_hut":
+      return "read while checking";
+    case "long_table":
+      return "read while talking it over";
+    case "barn":
+      return "read by the lead at the end";
+    default:
+      return `read in ${partName(layout, node, names).toLowerCase()}`;
+  }
 }

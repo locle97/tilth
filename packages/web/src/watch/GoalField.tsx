@@ -47,7 +47,7 @@ export function GoalField({ view, speed, onSpeed, onHarvest }: { view: FieldView
             const rowTop = 12 + i * ROW_H;
             // Where the farmer stands: at the farmhouse before the job, walking along the row as it grows, home after the harvest.
             const home = !out || (harvest && !r.isLead) || view.state === "failed";
-            const left = home ? "-34%" : harvest && r.isLead ? "101%" : `${4 + Math.min(r.growth, 0.98) * 86}%`;
+            const left = home ? "-34%" : harvest && r.isLead ? "92%" : `${4 + Math.min(r.growth, 0.98) * 86}%`;
             const top = home ? `${ROW_H * 1.2 + i * 8}px` : `${rowTop + 22}px`;
             const checkedRow = r.checking ? view.rows.findIndex((x) => x.agent === r.checking) : -1;
             return (

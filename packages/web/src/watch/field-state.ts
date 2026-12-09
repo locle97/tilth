@@ -311,7 +311,7 @@ export function crewFeed(job: JobDetail | null, names: Names): FeedEntry[] {
         from: nameOf(r.agent),
         to: nameOf(agentOf(byId.get(target ?? ""))),
         tag: `check ${r.iteration + 1}`,
-        text: good ? `Looks good${score}.` : `Not yet${score}${reason ? `: ${reason}` : ""}.${sentBack ? " Sending it back." : ""}`,
+        text: good ? `Looks good${score}.` : `Not yet${score}${reason ? `: ${reason.replace(/[.\s]+$/, "")}` : ""}.${sentBack ? " Sending it back." : ""}`,
         tone: good ? "check" : "sent-back",
       });
     } else if (n.type === "rain_gauge" && r.meta.outcome === "exhausted") {

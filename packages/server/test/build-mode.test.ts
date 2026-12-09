@@ -200,7 +200,7 @@ describe("Walk the fields (dry run)", () => {
     const never = (await app.inject({ method: "POST", url: "/api/dry-run", payload: { layout: mc, gauges: { gauge: 0 } } })).json() as DryRunResult;
     expect(makerRuns(never)).toBe(3);
     expect(never.outcome).toBe("done_partial");
-    expect(never.outcomeNote).toMatch(/quality_gate_not_met/);
+    expect(never.outcomeNote).toMatch(/check was never fully happy/);
 
     const askLayout = updateConfig(mc, "gauge", { on_exhausted: "ask_user" });
     const ask = (await app.inject({ method: "POST", url: "/api/dry-run", payload: { layout: askLayout, gauges: { gauge: 0 } } })).json() as DryRunResult;

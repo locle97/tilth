@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -75,6 +75,21 @@ describe("starting from a plan (TIL-188)", () => {
     expect(job.status).toBe("delivered");
     expect(job.blueprintName).toBe("Weekly newsletter");
     expect(job.nodeRuns.filter((r) => r.agent).map((r) => r.agent)).toEqual(["wren", "tansy", "fitch"]); // one checked piece: the lead hands it over as it is
+    await app.close();
+  });
+
+  it("a checker sees the Brain notes the job loaded, so it can check facts at the source", async () => {
+    const { app, farm, brain, index, runner } = await setup();
+    mkdirSync(join(brain.root, "Notes"), { recursive: true });
+    writeFileSync(join(brain.root, "Notes", "crop-rotation.md"), "# Crop rotation\n\nFour beds; brassicas follow legumes. Blight: never tomatoes after potatoes.");
+    mkdirSync(join(brain.root, "Inbox"), { recursive: true });
+    writeFileSync(join(brain.root, "Inbox", "old-harvest.md"), "# Crop rotation newsletter\n\nCrop rotation crop rotation newsletter about crop rotation.");
+    await index.rebuild();
+    const res = await app.inject({ method: "POST", url: "/api/jobs", payload: { task: "A crop rotation newsletter", plan: newsletterPlan() } });
+    const { id } = res.json() as { id: string };
+    await farm.settled(id);
+    const check = runner.calls.find((c) => /review contract/.test(c.systemPrompt))!;
+    expect(check.userPrompt).toContain("never tomatoes after potatoes");
     await app.close();
   });
 

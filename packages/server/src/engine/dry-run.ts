@@ -12,7 +12,7 @@
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { summarisePlan, type DryRunBody, type DryRunResult, type DryRunStep, type Layout, type NodeRunView, type RunRequest } from "@tilth/shared";
+import { plainFlag, summarisePlan, type DryRunBody, type DryRunResult, type DryRunStep, type Layout, type NodeRunView, type RunRequest } from "@tilth/shared";
 import { Brain } from "../brain/brain.ts";
 import { NotesIndex } from "../brain/notes-index.ts";
 import { Store } from "../db/store.ts";
@@ -118,7 +118,8 @@ export async function dryRun(owner: Brain, body: DryRunBody): Promise<DryRunResu
     const label = (nodeId: string) => {
       const n = check.layout!.nodes.find((x) => x.id === ownerOf(check.layout!, nodeId));
       const seat = /\.r(\d+)\.(\d+)$/.exec(nodeId);
-      const base = n?.label ?? n?.id ?? nodeId;
+      const byType: Record<string, string> = { seed_shed: "Gathering your notes", plot: "The work", inspector_hut: "The check", rain_gauge: "Good enough?", long_table: "Talk it over", barn: "Put it together" };
+      const base = n?.label ?? (n ? (byType[n.type] ?? n.id) : nodeId);
       return seat ? `${base}, round ${seat[1]}, seat ${seat[2]}` : base;
     };
     const noteOf = (r: NodeRunView): string | null => {
@@ -152,7 +153,7 @@ export async function dryRun(owner: Brain, body: DryRunBody): Promise<DryRunResu
       job.status === "delivered"
         ? "The lead would put it together and the harvest would be ready."
         : job.status === "done_partial"
-          ? `A partial harvest would be ready${job.partial?.flags.length ? ` (flags: ${job.partial.flags.join(", ")})` : ""}${job.partial?.missing.length ? `; missing: ${job.partial.missing.map((m) => m.label).join(", ")}` : ""}.`
+          ? `A partial harvest would be ready${job.partial?.flags.length ? ` (${job.partial.flags.map(plainFlag).join("; ")})` : ""}${job.partial?.missing.length ? `; missing: ${job.partial.missing.map((m) => m.label).join(", ")}` : ""}.`
           : (job.error ?? `The job would end ${job.status}.`);
     return {
       ok: true,

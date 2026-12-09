@@ -245,7 +245,7 @@ export function PlanEditor({
                       <option value="pick_or_blend">picks the best and says why</option>
                     </select>
                     <label className="small">
-                      once at least
+                      {" "}once at least{" "}
                       <select value={s.min_inputs} onChange={(e) => edit((p) => setTogether(p, { min_inputs: Number(e.target.value) }))} aria-label="Pieces the lead waits for" data-testid="min-inputs">
                         {[1, 2, 3, 4].map((n) => (
                           <option key={n} value={n}>
@@ -253,7 +253,7 @@ export function PlanEditor({
                           </option>
                         ))}
                       </select>
-                      piece{s.min_inputs === 1 ? "" : "s"} arrive
+                      {s.min_inputs === 1 ? " piece arrives" : " pieces arrive"}
                     </label>
                   </div>
                   <textarea

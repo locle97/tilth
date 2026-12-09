@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" style="color:#111214;font-family:Geist,Helvetica,Arial,sans-serif" viewBox="0 0 1000 330" role="img" aria-label="How plan steps compile to the engine. The goal becomes the seed. A Do the work step becomes one plot per farmer, each fed by everything the step before handed on. A check on a one-farmer step adds one hut per checker, all reading the farmer&#x27;s piece, and a gauge with the good-enough rule; a send-back is the gauge&#x27;s retry channel to the farmer&#x27;s plot, up to the send-back limit. Talk it over becomes a long table whose seats are the farmers of the step before, for the number of rounds chosen. Put it together becomes the barn, run by the lead, which combines everything or picks the best; with no instructions it hands one piece over as it is.">
+<defs><marker id="l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="lo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker>
+<marker id="lb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f7fc1"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+
+<rect x="20" y="40" width="150" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="95.0" y="62" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Goal</text>
+<text x="95.0" y="80" font-size="12" text-anchor="middle" fill="currentColor">→ seed</text>
+<rect x="190" y="40" width="180" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="280.0" y="62" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Do the work</text>
+<text x="280.0" y="80" font-size="12" text-anchor="middle" fill="currentColor">one plot per farmer,</text>
+<text x="280.0" y="96" font-size="12" text-anchor="middle" fill="currentColor">fed by the step before</text>
+<rect x="400" y="40" width="200" height="70" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="500.0" y="62" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Check (one farmer)</text>
+<text x="500.0" y="80" font-size="12" text-anchor="middle" fill="currentColor">one hut per checker,</text>
+<text x="500.0" y="96" font-size="12" text-anchor="middle" fill="currentColor">then a gauge</text>
+<rect x="630" y="40" width="160" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="710.0" y="62" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Talk it over</text>
+<text x="710.0" y="80" font-size="12" text-anchor="middle" fill="currentColor">→ long table, seats =</text>
+<text x="710.0" y="96" font-size="12" text-anchor="middle" fill="currentColor">farmers before it</text>
+<rect x="810" y="40" width="170" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="895.0" y="62" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Put it together</text>
+<text x="895.0" y="80" font-size="12" text-anchor="middle" fill="currentColor">→ barn, run by</text>
+<text x="895.0" y="96" font-size="12" text-anchor="middle" fill="currentColor">the lead</text>
+<polyline points="170,75 188,75" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<polyline points="370,75 398,75" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<polyline points="600,75 628,75" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<polyline points="790,75 808,75" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<text x="20" y="160" font-size="13" text-anchor="start" fill="currentColor" font-weight="600">A checked step, inside:</text>
+<rect x="20" y="180" width="150" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="95.0" y="202" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Tansy&#x27;s plot</text>
+<text x="95.0" y="220" font-size="12" text-anchor="middle" fill="currentColor">drafts the piece</text>
+<rect x="230" y="175" width="150" height="36" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="305.0" y="198.0" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Fitch&#x27;s hut</text>
+<rect x="230" y="220" width="150" height="36" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="305.0" y="243.0" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Juniper&#x27;s hut</text>
+<rect x="440" y="180" width="190" height="70" rx="6" fill="none" stroke="#ff4f00" stroke-width="1.4"/>
+<text x="535.0" y="202" font-size="13" text-anchor="middle" fill="#ff4f00" font-weight="600">Gauge</text>
+<text x="535.0" y="220" font-size="12" text-anchor="middle" fill="currentColor">good enough? e.g.</text>
+<text x="535.0" y="236" font-size="12" text-anchor="middle" fill="currentColor">scores 4 or more of 5</text>
+<rect x="700" y="180" width="170" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+<text x="785.0" y="202" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600">Next step</text>
+<text x="785.0" y="220" font-size="12" text-anchor="middle" fill="currentColor">gets the piece</text>
+<text x="785.0" y="236" font-size="12" text-anchor="middle" fill="currentColor">that passed</text>
+<polyline points="170,205 228,193" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<polyline points="170,225 228,238" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#l)"/>
+<polyline points="380,193 438,205" fill="none" stroke="#ff4f00" stroke-width="1.4" marker-end="url(#lo)"/>
+<polyline points="380,238 438,228" fill="none" stroke="#ff4f00" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#lo)"/>
+<polyline points="630,215 698,215" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#l)"/>
+<text x="640" y="206" font-size="11" text-anchor="start" fill="currentColor" font-weight="400">passes</text>
+<polyline points="535,250 535,295 95,295 95,252" fill="none" stroke="#2f7fc1" stroke-width="1.4" marker-end="url(#lb)"/>
+<text x="300" y="315" font-size="11" text-anchor="middle" fill="#2f7fc1" font-weight="400">not yet: sent back with the fixes, up to N times, then &#x27;if it never gets there&#x27;</text>
+<text x="645" y="272" font-size="11" text-anchor="start" fill="currentColor" font-weight="400">second checker optional (up to 3)</text>
+</svg>

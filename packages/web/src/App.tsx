@@ -376,7 +376,7 @@ export function App() {
                     </button>
                     <button
                       className="icon"
-                      title="Remove (kept in Blueprints/_removed in your Brain)"
+                      title="Remove (a copy is kept in your Brain)"
                       aria-label={`Remove ${b.name}`}
                       onClick={() =>
                         act(async () => {
