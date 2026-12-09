@@ -81,6 +81,8 @@ export class MockRunner implements AgentRunner {
       inputTokens: s.usage?.inputTokens ?? Math.ceil((req.systemPrompt.length + req.userPrompt.length) / 4),
       outputTokens: s.usage?.outputTokens ?? Math.ceil(text.length / 4),
     };
+    if (s.usage?.cacheReadTokens) usage.cacheReadTokens = s.usage.cacheReadTokens;
+    if (s.usage?.cacheWriteTokens) usage.cacheWriteTokens = s.usage.cacheWriteTokens;
     return this.finish(req, onEvent, s.status ?? "ok", text, toolCalls, usage, s.errorDetail);
   }
 

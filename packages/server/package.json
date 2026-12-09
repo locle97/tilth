@@ -3,22 +3,33 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "build": "tsc -p tsconfig.json",
     "demo": "tsx scripts/demo.ts",
     "spike:cli": "tsx spikes/cli-contract.ts",
-    "spike:live": "tsx spikes/live.ts"
+    "spike:live": "tsx spikes/live.ts",
+    "dev": "tsx watch src/main.ts --port 4748",
+    "start": "tsx src/main.ts"
   },
   "dependencies": {
-    "@tilth/shared": "workspace:*"
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
+    "@tilth/shared": "workspace:*",
+    "chokidar": "^6.0.0",
+    "fastify": "^5.12.8",
+    "yaml": "^2.9.1",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
-    "tsx": "^4.23.15",
+    "@types/ws": "^8.18.2",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.1"
   }
 }
