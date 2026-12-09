@@ -1,9 +1,9 @@
 {
   "schema": "tilth.layout/1",
   "id": "bp_solo",
-  "name": "Solo",
-  "description": "One farmhand does the whole job. The cheapest way to get anything done, and the one to beat.",
-  "meta": { "pattern": "Solo", "author": "Tilth", "tags": ["starter"] },
+  "name": "One farmer",
+  "description": "One farmer does the whole job, and the lead hands it to you as it is. The cheapest way to get anything done, and the one to beat.",
+  "meta": { "pattern": "One farmer", "author": "Tilth", "tags": ["starter"] },
   "limits": { "max_runs": 4, "max_buckets": 20, "max_wall_minutes": 30 },
   "nodes": [
     { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },

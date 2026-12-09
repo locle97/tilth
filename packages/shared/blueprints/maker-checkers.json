@@ -1,9 +1,9 @@
 {
   "schema": "tilth.layout/1",
   "id": "bp_maker_checkers",
-  "name": "Maker + Checkers",
-  "description": "One farmhand makes the piece, two inspectors check it from different angles, and it goes back for another pass until both are satisfied (at most twice more).",
-  "meta": { "pattern": "Maker + Checkers", "author": "Tilth", "tags": ["starter", "quality"] },
+  "name": "Make and check",
+  "description": "One farmer makes the piece, Juniper and Fitch check it from different angles, and it goes back for fixes until both are happy (at most twice more).",
+  "meta": { "pattern": "Make and check", "author": "Tilth", "tags": ["starter", "quality"] },
   "limits": { "max_runs": 12, "max_buckets": 60, "max_wall_minutes": 30 },
   "nodes": [
     { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
