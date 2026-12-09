@@ -1,0 +1,27 @@
+{
+  "schema": "tilth.layout/1",
+  "id": "bp_bake_off",
+  "name": "Bake-off",
+  "description": "Three farmhands each attempt the whole job on their own, side by side. The Foreman picks the best attempt, or blends them, and says why.",
+  "meta": { "pattern": "Bake-off", "author": "Tilth", "tags": ["starter", "parallel"] },
+  "limits": { "max_runs": 8, "max_buckets": 40, "max_wall_minutes": 30 },
+  "nodes": [
+    { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
+    { "id": "attempt_a", "type": "plot", "pos": [4, 4], "label": "Attempt A",
+      "config": { "agent": "wren", "piece": "Attempt the whole task on your own, the way you think is best: {{task}}", "board": "inputs", "on_fail": "skip" } },
+    { "id": "attempt_b", "type": "plot", "pos": [4, 6], "label": "Attempt B",
+      "config": { "agent": "pip", "piece": "Attempt the whole task on your own, the way you think is best: {{task}}", "board": "inputs", "on_fail": "skip" } },
+    { "id": "attempt_c", "type": "plot", "pos": [4, 8], "label": "Attempt C",
+      "config": { "agent": "tansy", "piece": "Attempt the whole task on your own, the way you think is best: {{task}}", "board": "inputs", "on_fail": "skip" } },
+    { "id": "barn", "type": "barn", "pos": [7, 6],
+      "config": { "mode": "pick_or_blend", "min_inputs": 2 } }
+  ],
+  "edges": [
+    { "from": "seed.out", "to": "attempt_a.in", "kind": "path" },
+    { "from": "seed.out", "to": "attempt_b.in", "kind": "path" },
+    { "from": "seed.out", "to": "attempt_c.in", "kind": "path" },
+    { "from": "attempt_a.out", "to": "barn.in", "kind": "path" },
+    { "from": "attempt_b.out", "to": "barn.in", "kind": "path" },
+    { "from": "attempt_c.out", "to": "barn.in", "kind": "path" }
+  ]
+}

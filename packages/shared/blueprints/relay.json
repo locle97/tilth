@@ -1,0 +1,25 @@
+{
+  "schema": "tilth.layout/1",
+  "id": "bp_relay",
+  "name": "Relay",
+  "description": "Research, then draft, then edit: each farmhand builds on the last one's work.",
+  "meta": { "pattern": "Relay", "author": "Tilth", "tags": ["starter", "sequential"] },
+  "limits": { "max_runs": 8, "max_buckets": 40, "max_wall_minutes": 30 },
+  "nodes": [
+    { "id": "seed", "type": "seed_shed", "pos": [1, 6], "config": { "brain_search": { "query": "{{task}}", "top_k": 5 } } },
+    { "id": "research", "type": "plot", "pos": [4, 6], "label": "Research",
+      "config": { "agent": "wren", "piece": "Write a short, sourced research brief that a writer can work from for this task: {{task}}" } },
+    { "id": "draft", "type": "plot", "pos": [7, 6], "label": "Draft",
+      "config": { "agent": "tansy", "piece": "Write the finished piece for this task from the research brief. Use only facts the brief supports: {{task}}" } },
+    { "id": "edit", "type": "plot", "pos": [10, 6], "label": "Edit",
+      "config": { "agent": "juniper", "piece": "Edit the draft for clarity, tone and consistency. Hand in the complete edited piece, not a list of comments." } },
+    { "id": "barn", "type": "barn", "pos": [13, 6],
+      "config": { "mode": "merge", "min_inputs": 1, "piece": "Give the edited piece a last read: keep it as written apart from real errors, and put a two-line summary at the top." } }
+  ],
+  "edges": [
+    { "from": "seed.out", "to": "research.in", "kind": "path" },
+    { "from": "research.out", "to": "draft.in", "kind": "path" },
+    { "from": "draft.out", "to": "edit.in", "kind": "path" },
+    { "from": "edit.out", "to": "barn.in", "kind": "path" }
+  ]
+}
